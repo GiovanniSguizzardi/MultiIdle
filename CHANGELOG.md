@@ -3,6 +3,11 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.5.2 — 🎞️ Mais leve com a janela aberta
+
+### ⚡ Desempenho
+- **A cena do jogo agora começa em 10 fps** (antes 30). Medido com 4 contas caçando e a janela aberta: o MultiIdle caiu de **~52% para ~4% de CPU**. O jogo continua igual; só a animação do mapa fica menos fluida. Quer mais fluidez? Clique em **🎞️** na barra de cima (60, 30, 20 ou 10 fps). Quem já tinha escolhido um valor continua com ele.
+
 ## v1.5.1 — 🧹 Casa arrumada por dentro
 
 ### 🔧 Por dentro

@@ -1,7 +1,7 @@
 // Limite de FPS da cena (o limitador roda dentro de cada página do jogo, ver main.js).
 
 const OPCOES_FPS = [60, 30, 20, 10];
-let fpsEscolhido = Number(localStorage.getItem('fps')) || 30;
+let fpsEscolhido = Number(localStorage.getItem('fps')) || 10; // medido no jogo de verdade, 4 contas à vista: 30 fps ~52% de CPU, 10 fps ~4%
 let janelaVisivel = true;
 function fpsDaConta(pane) {
   if (!janelaVisivel) return 1; // minimizada ou na bandeja: ninguém vendo
