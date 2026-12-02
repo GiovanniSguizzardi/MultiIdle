@@ -3,6 +3,16 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.5.0 — 💤 AFK sem parar: o PC não dorme e o MultiIdle abre com o Windows
+
+### ✨ Novidades
+- **Impedir o PC de dormir** (ligado por padrão): enquanto o MultiIdle estiver aberto, o Windows não suspende o PC. A tela ainda pode apagar normalmente. Fica no menu do ícone da bandeja.
+- **Iniciar com o Windows** (desligado por padrão): ligado, o MultiIdle abre sozinho quando o Windows liga, já escondido na bandeja, e as contas entram como sempre. Útil depois de uma queda de luz ou de uma atualização do Windows. Também fica no menu da bandeja.
+
+### 🔧 Por dentro
+- **Testes do app de verdade:** antes de cada versão, o MultiIdle é aberto com uma página de jogo de teste e conferido em 11 situações: alertas, preços, lives, painel do celular, compra, limite de FPS, "Recarregar agora", sessão tomada e conta presa carregando.
+- **Testes automáticos no GitHub** em toda mudança e em toda contribuição (pull request), e **publicação feita pelo próprio GitHub**, que só publica se todos os testes passarem.
+
 ## v1.4.1 — ✏️ Editar regras de preço
 
 ### ✨ Novidades

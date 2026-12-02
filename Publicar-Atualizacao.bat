@@ -1,20 +1,12 @@
 @echo off
-rem Publica uma versao nova do MultiIdle no GitHub Releases. Quem tem o app instalado recebe sozinho.
+rem Publica uma versao nova do MultiIdle. Este arquivo testa, sobe a versao e envia pro GitHub; quem gera o
+rem instalador e publica o Release e o proprio GitHub (.github\workflows\publicar.yml), sem token neste PC.
+rem Quem tem o app instalado recebe sozinho.
 rem
-rem Precisa (uma vez so):
-rem   1. Um token do GitHub: github.com/settings/personal-access-tokens/new
-rem      - Repository access: Only select repositories > MultiIdle
-rem      - Permissions > Repository > Contents: Read and write
-rem   2. Guardar o token no Windows (num terminal):  setx GH_TOKEN "cole_o_token_aqui"
-rem      e abrir um terminal novo depois disso.
+rem (Se o GitHub Actions estiver fora do ar, "npm run release" ainda publica daqui, com a variavel GH_TOKEN.)
 setlocal
 cd /d "%~dp0"
 set ELECTRON_RUN_AS_NODE=
-
-if "%GH_TOKEN%"=="" (
-  echo [ERRO] Falta a variavel GH_TOKEN. Veja as instrucoes no topo deste arquivo.
-  pause & exit /b 1
-)
 
 echo.
 echo Que tipo de versao e esta?
@@ -41,16 +33,16 @@ git commit -q -m "Novidades da proxima versao" 2>nul
 echo.
 echo == Rodando os auto-testes ==
 call npm run testes || (echo [ERRO] Teste falhou, nada foi publicado. & pause & exit /b 1)
+echo == Rodando o teste do app (abre o MultiIdle de teste por ~1 minuto) ==
+call npm run teste-app || (echo [ERRO] Teste do app falhou, nada foi publicado. & pause & exit /b 1)
 
 echo == Subindo a versao (%NIVEL%) ==
 call npm version %NIVEL% -m "v%%s" || (echo [ERRO] Nao consegui subir a versao. Tem alteracao sem commit? & pause & exit /b 1)
 
-echo == Enviando o codigo pro GitHub ==
+echo == Enviando o codigo e a versao pro GitHub ==
 git push --follow-tags || (echo [ERRO] git push falhou. & pause & exit /b 1)
 
-echo == Gerando o instalador e publicando o Release ==
-call npm run release || (echo [ERRO] A publicacao falhou. & pause & exit /b 1)
-
 echo.
-echo Pronto! Versao publicada. Os MultiIdle instalados vao baixar sozinhos.
+echo Pronto! O GitHub esta testando e publicando a versao nova (uns 10 minutos).
+echo Acompanhe em: https://github.com/GiovanniSguizzardi/MultiIdle/actions
 pause

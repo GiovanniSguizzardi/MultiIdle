@@ -1,8 +1,9 @@
 // Tudo que o MultiIdle sabe "por dentro" do PokeIdle: endereço, ids da página, chaves do localStorage
 // e limites de estoque. Se o jogo mudar, é aqui que ajusta (os eventos de batalha ficam no alertas.js).
 // Conferido com o jogo v1.398.1.
-const GAME_URL = 'https://pokeidle.io/app';
-const GAME_HOST = 'pokeidle.io';
+// MULTIIDLE_GAME_URL existe só pros testes (testes/app.js), que usam uma página de jogo falsa e local
+const GAME_URL = process.env.MULTIIDLE_GAME_URL || 'https://pokeidle.io/app';
+const GAME_HOST = new URL(GAME_URL).host;
 
 // avisos que o jogo mostra na página (o vigia do main.js lê estes ids)
 const IDS = { sessaoTomada: 'sessao-tomada', alertaConta: 'alerta-conta', avisoVersao: 'aviso-versao', avisoVersaoBtn: 'aviso-versao-btn' };

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, powerSaveBlocker } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -343,7 +343,7 @@ app.on('web-contents-created', (_, wc) => {
       const { result } = await d.sendCommand('Runtime.callFunctionOn', {
         objectId: lista.objectId, returnByValue: true, arguments: [{ value: JSON.stringify({ t: 'shop.buy', kind, id, qty }) }],
         functionDeclaration: `function (msg) {
-          const ws = this.find((w) => w.readyState === 1 && w.url.includes('pokeidle.io'));
+          const ws = this.find((w) => w.readyState === 1 && w.url.includes('${GAME_HOST}'));
           if (!ws) return false;
           ws.send(msg);
           return true;
@@ -458,6 +458,39 @@ let tray;
 let saindo = false;
 const mostrar = () => { win?.show(); win?.focus(); };
 
+// ---- AFK sem parar: o PC não dorme e o MultiIdle pode abrir junto com o Windows ----
+// Escolhas guardadas em ajustes.json (pasta de dados). "Iniciar com o Windows" fica no próprio Windows.
+const ARQ_AJUSTES = path.join(app.getPath('userData'), 'ajustes.json');
+const ajustes = { semDormir: true };
+try { Object.assign(ajustes, JSON.parse(fs.readFileSync(ARQ_AJUSTES, 'utf8'))); } catch {}
+const salvarAjustes = () => fs.writeFile(ARQ_AJUSTES, JSON.stringify(ajustes), () => {});
+// 'prevent-app-suspension': o Windows não suspende o PC, mas a TELA ainda pode apagar (economiza energia)
+let bloqueioSono = null;
+function aplicarSemDormir() {
+  if (ajustes.semDormir && bloqueioSono == null) bloqueioSono = powerSaveBlocker.start('prevent-app-suspension');
+  if (!ajustes.semDormir && bloqueioSono != null) { powerSaveBlocker.stop(bloqueioSono); bloqueioSono = null; }
+}
+// aberto pelo Windows (Iniciar com o Windows): começa escondido na bandeja
+const ABRIR_NA_BANDEJA = process.argv.includes('--bandeja');
+const iniciaComWindows = () => app.isPackaged && app.getLoginItemSettings({ args: ['--bandeja'] }).openAtLogin;
+function setIniciarComWindows(ligar) {
+  app.setLoginItemSettings({ openAtLogin: ligar, args: ['--bandeja'] });
+}
+function montarMenuBandeja() {
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir MultiIdle', click: mostrar },
+    { label: `Procurar atualização (v${app.getVersion()})`, click: () => checarUpdate(true) },
+    { type: 'separator' },
+    { label: 'Impedir o PC de dormir', type: 'checkbox', checked: ajustes.semDormir,
+      click: (i) => { ajustes.semDormir = i.checked; salvarAjustes(); aplicarSemDormir(); } },
+    { label: app.isPackaged ? 'Iniciar com o Windows (na bandeja)' : 'Iniciar com o Windows (só no app instalado)',
+      type: 'checkbox', checked: !!iniciaComWindows(), enabled: app.isPackaged,
+      click: (i) => { setIniciarComWindows(i.checked); montarMenuBandeja(); } },
+    { type: 'separator' },
+    { label: 'Sair (para o AFK)', click: () => { saindo = true; app.quit(); } },
+  ]));
+}
+
 app.whenReady().then(() => {
   atualizarRitmo();
   const icone = `${__dirname}/icon.png`;
@@ -466,6 +499,7 @@ app.whenReady().then(() => {
     height: 900,
     title: 'MultiIdle by Gibas',
     icon: icone,
+    show: !ABRIR_NA_BANDEJA,
     autoHideMenuBar: true,
     // a janela principal só carrega o index.html local; as webviews do jogo não herdam isso
     webPreferences: { webviewTag: true, nodeIntegration: true, contextIsolation: false },
@@ -487,6 +521,8 @@ app.whenReady().then(() => {
   // janela minimizada/na bandeja = ninguém vendo: o index.html baixa as contas pra 1 quadro por segundo
   const visibilidade = () => enviar('janela-visivel', win.isVisible() && !win.isMinimized());
   for (const ev of ['hide', 'show', 'minimize', 'restore']) win.on(ev, visibilidade);
+  win.webContents.once('did-finish-load', visibilidade); // aberto direto na bandeja: avisa logo que está escondido
+  aplicarSemDormir();
   iniciarUpdates();
   setInterval(medirDesempenho, 5000);
 
@@ -499,12 +535,7 @@ app.whenReady().then(() => {
 
   tray = new Tray(icone);
   tray.setToolTip('MultiIdle by Gibas');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Abrir MultiIdle', click: mostrar },
-    { label: `Procurar atualização (v${app.getVersion()})`, click: () => checarUpdate(true) },
-    { type: 'separator' },
-    { label: 'Sair (para o AFK)', click: () => { saindo = true; app.quit(); } },
-  ]));
+  montarMenuBandeja();
   tray.on('click', mostrar);
 });
 

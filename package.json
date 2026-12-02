@@ -10,7 +10,8 @@
     "start": "electron .",
     "testes": "node alertas.js && node protocolo.js && node estado.js && node retry.js && node precos.js && node build/notas.js",
     "build": "electron-builder --win",
-    "release": "node build/publicar.js"
+    "release": "node build/publicar.js",
+    "teste-app": "electron testes/app.js"
   },
   "build": {
     "appId": "com.gibas.multiidle",

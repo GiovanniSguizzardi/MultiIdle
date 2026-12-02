@@ -1,0 +1,34 @@
+# Publicação: ao chegar uma tag vX.Y.Z (o Publicar-Atualizacao.bat manda), o GitHub roda os testes, gera o
+# instalador e publica o Release com título e descrição do CHANGELOG.md. Quem tem o app instalado recebe sozinho.
+# Usa o token que o próprio GitHub dá ao workflow: nenhuma senha fica no PC de ninguém.
+name: Publicar
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: A tag bate com a versão do package.json
+        shell: bash
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if [ "$v" != "${GITHUB_REF_NAME}" ]; then echo "A tag ${GITHUB_REF_NAME} não bate com a versão $v do package.json"; exit 1; fi
+      - run: npm run testes
+      - run: npm run teste-app
+      - name: Gerar o instalador e publicar o Release
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

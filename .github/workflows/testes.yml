@@ -1,0 +1,24 @@
+# Testes em todo push e pull request: as regras (npm run testes) e o app de verdade (npm run teste-app),
+# num Windows igual ao de quem usa o MultiIdle. Um pull request com ❌ aqui não deve entrar no main.
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Regras (alertas, estado, retry, preços, protocolo, notas)
+        run: npm run testes
+      - name: App de verdade (Electron com uma página de jogo falsa)
+        run: npm run teste-app

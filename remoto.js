@@ -9,7 +9,7 @@ const { app, ipcMain } = require('electron');
 const QRCode = require('qrcode');
 const { TIPOS, placarNovo } = require('./alertas');
 const { resumir } = require('./estado');
-const { GAME_HOST, LS, LIMITES } = require('./protocolo');
+const { GAME_URL, GAME_HOST, LS, LIMITES } = require('./protocolo');
 
 const PORTA = Number(process.env.MULTIIDLE_PORTA) || 7777;
 const ACOES = ['reload', 'eco', 'home', 'zerar']; // zerar é feito aqui; as outras o index.html executa
@@ -74,7 +74,7 @@ let catalogoItens = null; // { em, itens }
 async function consumiveis() {
   if (catalogoItens && Date.now() - catalogoItens.em < 6 * 3600 * 1000) return catalogoItens.itens;
   try {
-    const { items } = await (await fetch(`https://${GAME_HOST}/assets/items.json`)).json();
+    const { items } = await (await fetch(new URL('/assets/items.json', GAME_URL))).json();
     const itens = items.filter((i) => i.category === 'heal' || i.category === 'revive')
       .sort((a, b) => a.npcPrice - b.npcPrice)
       .map((i) => ({ id: i.id, nome: i.name, preco: i.npcPrice, cat: i.category, cura: i.healAmount ?? null, revive: i.revivePct ?? null }));
