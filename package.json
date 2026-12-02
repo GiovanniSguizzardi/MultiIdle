@@ -27,6 +27,7 @@
       "ritmo-mapas.json",
       "protocolo.js",
       "index.html",
+      "ui/**",
       "painel.html",
       "tema.css",
       "icon.png",

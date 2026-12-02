@@ -3,6 +3,12 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.5.1 — 🧹 Casa arrumada por dentro
+
+### 🔧 Por dentro
+- **Tela principal dividida por assunto** (contas, alertas, celular, preços, lives, HUNT, FPS, atualização), em vez de um arquivo único de mil linhas. Nada muda pra quem usa; fica mais fácil e seguro mexer em cada parte sem quebrar as outras.
+- **Teste do limite de FPS mais confiável:** a medição não falha mais quando a janela de teste fica atrás de outra.
+
 ## v1.5.0 — 💤 AFK sem parar: o PC não dorme e o MultiIdle abre com o Windows
 
 ### ✨ Novidades

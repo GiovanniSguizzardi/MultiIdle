@@ -174,9 +174,14 @@ function iniciar() {
     });
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {
+      // janela coberta por outra o Windows nem desenha (0 fps, de propósito): por cima só durante a medição
+      win.setAlwaysOnTop(true);
+      win.showInactive();
+      await espera(300);
       const fps = await wcs[3].executeJavaScript(`new Promise((ok) => { window.__miFps.alvo = 10; let n = 0, fim = false;
         const l = () => { if (fim) return; n++; requestAnimationFrame(l); }; requestAnimationFrame(l);
         setTimeout(() => { fim = true; ok(n / 2); }, 2000); })`);
+      win.setAlwaysOnTop(false);
       ok(fps >= 8 && fps <= 11, `fps com alvo 10: ${fps}`);
     });
 
