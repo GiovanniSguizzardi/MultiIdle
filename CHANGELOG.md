@@ -3,6 +3,11 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.4.1 — ✏️ Editar regras de preço
+
+### ✨ Novidades
+- **💸 Preços: botão ✏️ em cada regra.** A regra vai para o formulário já preenchida. Troque o preço, a condição (preço máximo ou % da média), a moeda ou o item e clique em **💾 Salvar alterações**: ela é atualizada no mesmo lugar da lista, sem precisar apagar e criar de novo. **Cancelar** desiste da edição.
+
 ## v1.4.0 — 🎯 HUNT: a melhor hunt pra XP de cada conta
 
 Contribuição do **[clamenezesbr](https://github.com/clamenezesbr)**. O motor do HUNT é baseado no **[/hunt for PokeIdle](https://chromewebstore.google.com/detail/hunt-for-pokeidle/mhnplloljgchpfpcpbhmcokmnefodjnh)**, de Liang, usado com autorização dele.

@@ -78,6 +78,8 @@
   .form-regra .largo { grid-column: 1 / -1; }
   .form-regra label { display: flex; align-items: center; gap: 8px; }
   #rErro { color: var(--ouro-luz); font-weight: 700; min-height: 1em; }
+  #regras div.editando { box-shadow: inset 0 0 0 2px var(--ouro); border-radius: 6px; padding-left: 6px; padding-right: 6px; }
+  #regras button { padding: 0 8px; }
   #painel.aberto, #celular.aberto { display: block; }
   #painel h3, #celular h3 { margin: 0 0 6px; font-size: 13px; }
   #tipos { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; margin-bottom: 12px; }
@@ -221,7 +223,7 @@
   <div id="precos" class="madeira">
     <h3 class="contorno">💸 Avisar quando aparecer no Mercado:</h3>
     <div id="regras" class="vao"></div>
-    <h3 class="contorno">Nova regra</h3>
+    <h3 class="contorno" id="rTitulo">Nova regra</h3>
     <div class="form-regra">
       <select id="rTipo"><option value="item">Item</option><option value="pokemon">Pokémon</option></select>
       <select id="rMoeda"><option value="gold">em coins</option><option value="orb">em orbs</option></select>
@@ -230,7 +232,8 @@
       <select id="rCond"><option value="max">até o preço (por unidade)</option><option value="pct">abaixo de % da média 7 dias</option></select>
       <input id="rValor" type="number" min="1" placeholder="preço máximo">
       <label id="rShinyLinha" class="largo"><input type="checkbox" id="rShiny"> só shiny</label>
-      <button id="rAdd" class="largo">➕ Adicionar regra</button>
+      <button id="rAdd">➕ Adicionar regra</button>
+      <button id="rCancelar" class="oculto">Cancelar</button>
     </div>
     <div id="rErro"></div>
     <p class="sub" id="rInfo"></p>
@@ -525,18 +528,65 @@
     const moeda = r.moeda === 'orb' ? 'orbs' : 'coins';
     return r.max != null ? `${alvo} até ${Number(r.max).toLocaleString('pt-BR')} ${moeda}` : `${alvo} abaixo de ${r.pctMedia}% da média (${moeda})`;
   }
+  // edição: a regra vai pro formulário; "Salvar alterações" troca ela no mesmo lugar da lista
+  let editando = null; // índice da regra sendo editada (null = criando uma nova)
+  function modoFormRegra() {
+    const ed = editando != null;
+    $('rTitulo').textContent = ed ? 'Editando regra' : 'Nova regra';
+    $('rAdd').textContent = ed ? '💾 Salvar alterações' : '➕ Adicionar regra';
+    $('rAdd').classList.toggle('largo', !ed);
+    $('rCancelar').classList.toggle('oculto', !ed);
+  }
+  function limparFormRegra() {
+    editando = null;
+    $('rAlvo').value = '';
+    $('rValor').value = '';
+    $('rShiny').checked = false;
+    $('rErro').textContent = '';
+    modoFormRegra();
+    pintarRegras();
+  }
+  function editarRegra(i) {
+    const r = regrasPreco[i];
+    editando = i;
+    $('rTipo').value = r.tipo;
+    $('rMoeda').value = r.moeda;
+    $('rAlvo').value = r.tipo === 'pokemon' || r.alvo === '*' ? r.alvo : nomeDoItem(r.alvo);
+    $('rShiny').checked = !!r.soShiny;
+    ajustarFormRegra();
+    $('rCond').value = r.pctMedia != null ? 'pct' : 'max';
+    ajustarFormRegra();
+    $('rValor').value = r.pctMedia ?? r.max;
+    $('rErro').textContent = '';
+    modoFormRegra();
+    pintarRegras();
+    $('rValor').focus();
+    $('rValor').select();
+  }
+  $('rCancelar').onclick = limparFormRegra;
   function pintarRegras() {
     $('regras').innerHTML = '';
     if (!regrasPreco.length) $('regras').innerHTML = '<div class="vazio">Nenhuma regra ainda.</div>';
     regrasPreco.forEach((r, i) => {
       const linha = document.createElement('div');
+      if (i === editando) linha.classList.add('editando');
       const span = document.createElement('span');
       span.textContent = textoDaRegra(r); // nome pode vir do jogo/digitado: textContent
+      const ed = document.createElement('button');
+      ed.textContent = '✏️';
+      ed.title = 'Editar regra';
+      ed.onclick = () => editarRegra(i);
       const rm = document.createElement('button');
       rm.textContent = '✕';
       rm.title = 'Remover regra';
-      rm.onclick = () => { regrasPreco.splice(i, 1); salvarRegras(); pintarRegras(); };
-      linha.append(span, rm);
+      rm.onclick = () => {
+        regrasPreco.splice(i, 1);
+        salvarRegras();
+        if (editando === i) return limparFormRegra(); // apagou a que estava editando
+        if (editando != null && editando > i) editando--; // a lista andou uma casa
+        pintarRegras();
+      };
+      linha.append(span, ed, rm);
       $('regras').append(linha);
     });
   }
@@ -568,12 +618,11 @@
     const r = { tipo, alvo, moeda: $('rMoeda').value };
     if ($('rCond').value === 'pct') r.pctMedia = valor; else r.max = valor;
     if (tipo === 'pokemon' && $('rShiny').checked) r.soShiny = true;
-    if (regrasPreco.some((x) => JSON.stringify(x) === JSON.stringify(r))) return ($('rErro').textContent = 'Essa regra já existe.');
-    regrasPreco.push(r);
+    if (regrasPreco.some((x, i) => i !== editando && JSON.stringify(x) === JSON.stringify(r))) return ($('rErro').textContent = 'Essa regra já existe.');
+    if (editando != null) regrasPreco[editando] = r; // troca no mesmo lugar
+    else regrasPreco.push(r);
     salvarRegras();
-    pintarRegras();
-    $('rAlvo').value = '';
-    $('rValor').value = '';
+    limparFormRegra();
   };
   $('btnPrecos').onclick = async () => {
     if (!$('precos').classList.toggle('aberto')) return;
