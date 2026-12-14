@@ -27,7 +27,6 @@
     planilhas: 'shared/golpes-planilhas.mjs',
     outland: 'shared/outland.mjs',
     baseOutland: 'shared/herdar-base-outland.mjs',
-    golpesOrre: 'shared/herdar-golpes-orre.mjs',
     megas: 'shared/megas.mjs',
     evolucoes: 'shared/evolucoes-cruzadas.mjs',
     recompensa: 'shared/recompensa-hunt.mjs',
@@ -59,6 +58,7 @@
       for (const k of ['baseHp', 'baseAtk', 'baseDef', 'baseSpAtk', 'baseSpDef', 'baseSpeed']) if (typeof o[k] === 'number') c[k] = o[k];
       if (Array.isArray(o.attacks)) c.attacks = o.attacks.map((a) => ({ ...a }));
     }
+    mod.ajustes?.aplicarAjustesTipos?.((id) => lista.filter((c) => c.pokeId === id));
     mod.planilhas.aplicarGolpesDasPlanilhas((id) => lista.filter((c) => c.pokeId === id));
     mod.baseOutland.herdarBaseOutland(lista);
     // cadeias truncadas antes dos golpes de 600: tira o ultimate de quem deixou de ser última evolução
@@ -71,7 +71,6 @@
       mod.especiais.injetarGolpesEspeciais(c);
       especies.set(c.pokeId, c);
     }
-    mod.golpesOrre.herdarGolpesOrre(lista);
     for (const mega of mod.megas.criarEspeciesMega(lista)) especies.set(mega.pokeId, mega);
     return especies;
   }
