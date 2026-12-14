@@ -201,8 +201,6 @@ panes.forEach(p => {
   p.querySelector('webview').addEventListener('focus', limpa);
 });
 
-// ações vindas do celular: aperta o mesmo botão do painel da conta
-ipcRenderer.on('acao', (_, { conta, acao }) => panes[conta - 1]?.querySelector(`[data-a="${acao}"]`)?.click());
 // Ctrl+1..4 (lido no main.js, funciona mesmo com o teclado dentro de uma conta): de novo na mesma conta tira o foco
 ipcRenderer.on('foco', (_, n) => focar(panes[n - 1]?.classList.contains('max') ? 0 : n));
 // desempenho (medido no main.js a cada 5 s, só com a janela aberta)

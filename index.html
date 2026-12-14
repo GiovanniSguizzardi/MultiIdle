@@ -12,8 +12,7 @@
   #logo { font-size: 16px; font-weight: 700; letter-spacing: .5px; margin-right: 6px; }
   #logo i { font-style: normal; color: var(--ouro-luz); }
   #ultimo { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 4px 10px; color: var(--sobre-mad-dim); }
-  #painel, #celular { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; width: 440px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
-  #celular { left: auto; right: 0; width: 460px; }
+  #painel { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; width: 440px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #precos { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 480px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #precos.aberto { display: block; }
   /* 📺 Lives parceiras: o painel e as linhas copiam o visual da tela da Twitch do próprio PokeIdle (estilo.css dele) */
@@ -80,16 +79,10 @@
   #rErro { color: var(--ouro-luz); font-weight: 700; min-height: 1em; }
   #regras div.editando { box-shadow: inset 0 0 0 2px var(--ouro); border-radius: 6px; padding-left: 6px; padding-right: 6px; }
   #regras button { padding: 0 8px; }
-  #painel.aberto, #celular.aberto { display: block; }
-  #painel h3, #celular h3 { margin: 0 0 6px; font-size: 13px; }
+  #painel.aberto { display: block; }
+  #painel h3 { margin: 0 0 6px; font-size: 13px; }
   #tipos { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; margin-bottom: 12px; }
   #tipos .cab { font-weight: 700; color: var(--sobre-mad-dim); text-align: center; }
-  #celular p { margin: 4px 0 10px; }
-  #celular .qr { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
-  #celular .qr img { border-radius: 6px; box-shadow: 0 0 0 2px var(--mad-linha); }
-  #celular code { display: block; padding: 6px 8px; margin: 4px 0; word-break: break-all; user-select: all; font: 11px Consolas, monospace; }
-  #celular label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 6px 0 10px; }
-  #celular .erro { color: var(--ouro-luz); font-weight: 700; }
   .oculto { display: none !important; }
   .bar .desemp, #desempTotal { font-size: 10.5px; color: var(--sobre-mad-dim); white-space: nowrap; }
   #desempTotal { align-self: flex-end; padding-bottom: 3px; margin-left: -4px; }
@@ -219,7 +212,6 @@
     <div id="lvLista"></div>
     <p class="sub">Clique numa live pra abrir no seu navegador. Assista na página do canal (com o vídeo rodando) pra ganhar pontos e resgate lá as horas de bônus (XP, Captura, Lure) nas lives com <b>Pontos ativos</b>. O bônus vale pra conta do jogo vinculada à sua Twitch no próprio PokeIdle.</p>
   </div>
-  <button id="btnCelular" title="Acompanhar pelo celular">📱 Celular</button>
   <div id="precos" class="madeira">
     <h3 class="contorno">💸 Avisar quando aparecer no Mercado:</h3>
     <div id="regras" class="vao"></div>
@@ -240,26 +232,6 @@
     <p>De onde vêm os avisos: os anúncios com <b>alto-falante</b> (chegam ao vivo pelo chat) e o <b>menor preço</b> de cada item quando você abre o Mercado de itens em qualquer conta. O MultiIdle <b>só avisa</b>: a compra é sua, pelo jogo.</p>
     <label class="som-linha"><input type="checkbox" id="somPreco"> 🔊 Som quando aparecer preço bom <button id="testarPreco" type="button">Testar</button></label>
   </div>
-  <div id="celular" class="madeira">
-    <label><input type="checkbox" id="painelLigado"> <b>Painel do celular ligado</b> (abre a porta 7777 na rede deste PC)</label>
-    <div id="painelOn">
-      <h3 class="contorno">1. Em casa (mesmo Wi-Fi)</h3>
-      <div class="qr"><img id="qrPainel" width="160" height="160" alt="">
-        <div>Aponte a câmera do celular pro QR code. Depois, no navegador do celular, use
-          <b>"Adicionar à tela inicial"</b> pra virar um app.<br><br>O link tem uma senha: não compartilhe.</div></div>
-      <div id="linksPainel"></div>
-      <h3 class="contorno">2. Fora de casa (Tailscale)</h3>
-      <div id="tsOn" class="qr"><img id="qrTs" width="160" height="160" alt="">
-        <div>Tailscale detectado ✅. Com o Tailscale ligado no celular, este QR abre o painel <b>de qualquer lugar</b> (4G, outro Wi-Fi).
-          <code id="linkTs" class="vao"></code></div></div>
-      <div id="tsOff">
-        <p>O <b>Tailscale</b> cria uma rede privada entre o seu PC e o seu celular: o painel funciona fora de casa sem ficar aberto na internet.</p>
-        <p>1. Instale no PC e no celular: <code class="vao">tailscale.com/download</code>
-          2. Entre com a <b>mesma conta</b> nos dois. 3. Volte aqui: o QR de "fora de casa" aparece sozinho.</p>
-      </div>
-      <p class="erro" id="erroPainel"></p>
-    </div>
-  </div>
   <div id="painel" class="madeira">
     <h3 class="contorno">Alertar quando:</h3>
     <div id="tipos"></div>
@@ -274,7 +246,6 @@
 <script src="ui/comum.js"></script>
 <script src="ui/contas.js"></script>
 <script src="ui/alertas.js"></script>
-<script src="ui/celular.js"></script>
 <script src="ui/atualizacao.js"></script>
 <script src="ui/precos.js"></script>
 <script src="ui/lives.js"></script>

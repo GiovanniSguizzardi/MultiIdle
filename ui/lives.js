@@ -82,7 +82,6 @@ $('lvTodas').onclick = () => ipcRenderer.send('abrir-lives', $('lvTodas').datase
 $('btnLives').onclick = () => {
   if (!$('lives').classList.toggle('aberto')) return;
   $('precos').classList.remove('aberto');
-  $('celular').classList.remove('aberto');
   pintarLives();
 };
 ipcRenderer.on('twitch', (_, { conta, twitch }) => { twitchDe[conta] = twitch; pintarLives(); });

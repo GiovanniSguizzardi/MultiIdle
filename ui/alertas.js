@@ -4,13 +4,11 @@ const ligados = {
   ...Object.fromEntries(Object.keys(TIPOS).map(k => [k, k !== 'fugiu'])), // "fugiu" vem desligado: é muito frequente
   ...JSON.parse(localStorage.getItem('alertasLigados') ?? '{}'), // tipo novo que não estava salvo pega o padrão
 };
-const enviarPrefs = () => ipcRenderer.send('prefs', { ligados });
 $('tipos').innerHTML = Object.entries(TIPOS).map(([k, nome]) => `<span>${nome}</span>
-    <input type="checkbox" data-k="${k}" ${ligados[k] ? 'checked' : ''} title="Alertar no PC (e no painel do celular)">`).join('');
+    <input type="checkbox" data-k="${k}" ${ligados[k] ? 'checked' : ''}>`).join('');
 $('tipos').onchange = (e) => {
   ligados[e.target.dataset.k] = e.target.checked;
   localStorage.setItem('alertasLigados', JSON.stringify(ligados));
-  enviarPrefs();
 };
 
 let naoLidos = 0;
@@ -77,6 +75,6 @@ ipcRenderer.on('alerta', (_, a) => {
   if (!$('painel').classList.contains('aberto')) $('naoLidos').textContent = `(${++naoLidos})`;
   const pAlerta = panes[a.conta - 1];
   if (pAlerta) { pAlerta.classList.remove('alerta'); void pAlerta.offsetWidth; pAlerta.classList.add('alerta'); } // reinicia o pisca
-  // notificação do Windows só pra Pokémon desmaiado; o resto fica no histórico, no som e no celular
+  // notificação do Windows só pra Pokémon desmaiado; o resto fica no histórico e no som
   if (a.tipo === 'desmaiou') new Notification(`MultiIdle — ${nomes[a.conta]}`, { body: `${TIPOS[a.tipo]}${a.texto ? ': ' + a.texto : ''}` });
 });

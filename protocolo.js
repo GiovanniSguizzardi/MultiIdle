@@ -10,8 +10,8 @@ const IDS = { sessaoTomada: 'sessao-tomada', alertaConta: 'alerta-conta', avisoV
 // localStorage do jogo: sessão salva (entra sozinho) e Modo Economia
 const LS = { sessao: 'sessao', economia: 'cfg-economia' };
 
-// abaixo disso o recurso conta como "acabando" (alerta no PC, vermelho no celular)
-const LIMITES = { bolas: 50, pocoes: 20, revives: 5 };
+// abaixo disso o recurso conta como "acabando" (alerta)
+const LIMITES = { bolas: 50 };
 
 // ---- detector de "o jogo mudou" ----
 // O MultiIdle entende o jogo pelo texto das mensagens do WebSocket. Se o formato mudar, os alertas

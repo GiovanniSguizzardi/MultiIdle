@@ -11,37 +11,22 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// ---- a página de jogo falsa: os ids que o MultiIdle lê e uma "conexão" que só guarda o que receberia ----
+// ---- a página de jogo falsa: só os ids que o MultiIdle lê ----
 const PAGINA = `<!doctype html><meta charset="utf-8"><title>jogo falso</title>
 <div id="sessao-tomada" class="modal hidden"></div>
 <div id="alerta-conta" class="modal hidden"></div>
 <div id="aviso-versao" class="hidden"><button id="aviso-versao-btn" onclick="location.reload()">Recarregar agora</button></div>
-<script>
-  window.__enviado = [];
-  const fake = Object.create(WebSocket.prototype); // o main.js acha a conexão do jogo pelo protótipo
-  Object.defineProperty(fake, 'readyState', { value: 1 });
-  Object.defineProperty(fake, 'url', { value: 'ws://' + location.host + '/' });
-  Object.defineProperty(fake, 'send', { value: (m) => window.__enviado.push(m) });
-  window.__conexao = fake;
-</script>`;
-const ITENS = { items: [
-  { id: 200, name: 'Small Potion', category: 'heal', npcPrice: 50, healAmount: 60 },
-  { id: 201, name: 'Great Potion', category: 'heal', npcPrice: 150, healAmount: 150 },
-  { id: 205, name: 'Revive', category: 'revive', npcPrice: 600, revivePct: 50 },
-] };
+`;
 const servidorJogo = http.createServer((req, res) => {
-  if (req.url.startsWith('/assets/items.json')) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(ITENS)); }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(PAGINA);
 });
 
 const DADOS = fs.mkdtempSync(path.join(os.tmpdir(), 'multiidle-teste-'));
-fs.writeFileSync(path.join(DADOS, 'remoto.json'), JSON.stringify({ token: 'tokendeteste123', painel: true }));
 
 servidorJogo.listen(0, '127.0.0.1', () => {
   process.env.MULTIIDLE_GAME_URL = `http://127.0.0.1:${servidorJogo.address().port}/app`;
   process.env.MULTIIDLE_DADOS = DADOS;
-  process.env.MULTIIDLE_PORTA = String(17000 + (process.pid % 1000));
   process.env.MULTIIDLE_TRAVADO_MS = '6000'; // o vigia passa a cada 3 s
   process.env.MULTIIDLE_MIN_MS = '1500';     // retry: espera 3 s, 4,5 s...
   iniciar();
@@ -91,7 +76,6 @@ function iniciar() {
     const w = win.webContents;
     const js = (s) => w.executeJavaScript(s);
     const log = () => js(`[...document.getElementById('log').children].map((d) => d.innerText).join(' // ')`);
-    const base = `http://127.0.0.1:${process.env.MULTIIDLE_PORTA}`;
     const welcome = (k, estado, extra = {}) => frame(k, { t: 'welcome', hunts: [], catalogoBolas: [{ id: 1, nome: 'Poké Ball', priceGold: 200, compravel: true }],
       mercado: { catalogo: [{ id: 81, nome: 'Fire Stone' }, { id: 82, nome: 'Pena' }] }, ...extra, estado: { cheio: true, pokemons: [], ...estado } });
     console.log('MultiIdle — teste do app');
@@ -156,21 +140,6 @@ function iniciar() {
       await espera(300);
       igual(abertos, ['https://www.twitch.tv/patopapao'], 'links abertos');
       await js(`document.getElementById('lives').classList.remove('aberto'); 1`);
-    });
-
-    await teste('painel do celular: senha, estoque de poções e compra pela conexão do jogo', async () => {
-      igual((await fetch(`${base}/api/estado`)).status, 403, 'sem senha');
-      const est = await (await fetch(`${base}/api/estado?t=tokendeteste123`)).json();
-      const c1 = est.contas.find((c) => c.conta === 1);
-      igual([c1.estoque.bolas.total, c1.estoque.pocoes.total, c1.estoque.revives.total], [500, 8, 1], 'estoque');
-      const post = (corpo) => fetch(`${base}/api/comprar?t=tokendeteste123`, { method: 'POST', body: JSON.stringify(corpo) }).then(async (r) => [r.status, await r.json()]);
-      igual((await post({ conta: 1, kind: 'ball', id: 99, qty: 1 }))[0], 400, 'item fora da loja');
-      igual((await post({ conta: 1, kind: 'ball', id: 1, qty: 9999 }))[1].erro, 'ouro insuficiente', 'ouro');
-      const compra = post({ conta: 1, kind: 'ball', id: 1, qty: 10 });
-      await espera(500);
-      igual(await wcs[1].executeJavaScript('window.__enviado'), ['{"t":"shop.buy","kind":"ball","id":1,"qty":10}'], 'mensagem enviada ao jogo');
-      frame(1, { t: 'batalha', ev: [{ k: 'compra', nome: 'Poké Ball', qtd: 10, gasto: 2000 }] });
-      igual((await compra)[1], { ok: true, nome: 'Poké Ball', qtd: 10, gasto: 2000 }, 'resposta da compra');
     });
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {

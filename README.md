@@ -25,12 +25,9 @@ O MultiIdle procura versão nova sozinho (ao abrir e a cada 3 horas) e baixa em 
 - **📺 Lives parceiras da Twitch:** a lista das lives oficiais do PokeIdle, no mesmo visual do jogo, com o bônus de cada conta. Um clique abre a live no seu navegador.
 - **Recarrega sozinho** a conta que travar e aperta o "Recarregar agora" quando o jogo atualiza.
 - **🍃 Modo Economia** do próprio jogo, numa conta ou em todas, para pesar menos no PC.
-- **📱 Painel no celular:** nível, equipe com HP, sessão por hora, pokébolas, loja, tela ao vivo e alertas. Ele vem **desligado**. Para ligar, clique em **📱 Celular** no topo.
-  - Em casa, leia o QR code com o celular.
-  - Fora de casa, instale o [Tailscale](https://tailscale.com/download) no PC e no celular, com a mesma conta. O QR de "fora de casa" aparece sozinho.
 
 ## O que ele NÃO faz
-Ele não joga por você: não captura, não ataca e não joga pokébolas sozinho. Ele só mostra as contas e lê o que o jogo informa. A única coisa que ele envia ao jogo é a **compra na loja**, quando **você** confirma no celular, e é a mesma mensagem que o botão da loja do jogo manda.
+Ele não joga por você: não captura, não ataca e não joga pokébolas sozinho. Ele só mostra as contas e lê o que o jogo informa. Ele não envia nada ao jogo por conta própria: no máximo recarrega a página e aperta o "Recarregar agora".
 
 ## Para quem desenvolve
 ```

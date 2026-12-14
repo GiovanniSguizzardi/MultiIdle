@@ -3,6 +3,15 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.6.0 — 🎯 HUNT de volta e adeus ao painel do celular
+
+### 🐛 Correções
+- **O botão 🎯 HUNT voltou a funcionar.** O PokeIdle tirou do ar um arquivo que o HUNT usava, e a janela só mostrava o erro "herdar-golpes-orre.mjs: Failed to fetch". O próprio jogo não usa mais esse arquivo, e agora o HUNT também não.
+- **Lucario com os tipos certos** (Lutador/Aço) na conta do HUNT, como no jogo.
+
+### 🗑️ Removido
+- **📱 Painel do celular:** saíram o botão, a página, o acesso pelo Tailscale e a compra na loja pelo celular. O MultiIdle não abre mais nenhuma porta na rede do PC. Os alertas, sons e o histórico no PC continuam iguais.
+
 ## v1.5.2 — 🎞️ Mais leve com a janela aberta
 
 ### ⚡ Desempenho

@@ -3,16 +3,15 @@ const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 
-// Pasta dos dados (logins das 4 contas, zoom, link do celular). Fixa no nome antigo: o instalador
+// Pasta dos dados (logins das 4 contas, zoom). Fixa no nome antigo: o instalador
 // chama o app de "MultiIdle", e sem isto o Electron passaria a usar outra pasta e todos os logins sumiriam.
 // MULTIIDLE_DADOS existe só pros testes rodarem numa pasta separada.
 app.setPath('userData', process.env.MULTIIDLE_DADOS || path.join(app.getPath('appData'), 'multi-idle-by-gibas'));
 const APP_ID = 'com.gibas.multiidle'; // o mesmo do instalador (package.json > build.appId)
 // só uma instância: abrir o .bat de novo só traz a janela de volta (senão seriam 8 contas logadas).
-// O return para aqui: a segunda cópia não registra nada nem tenta abrir a porta do painel.
+// O return para aqui: a segunda cópia não registra nada.
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 const { eventoParaAlerta, placarNovo, contar } = require('./alertas');
-const remoto = require('./remoto');
 const { criarMesclador } = require('./estado');
 const { decidirRetry } = require('./retry');
 const { avaliar, ofertaDoChat, ofertasDoResumo, textoDaOferta } = require('./precos');
@@ -175,11 +174,7 @@ function medirDesempenho() {
   enviar('desempenho', { contas, total });
 }
 
-const alerta = (conta, tipo, texto) => {
-  const a = { conta, tipo, texto, em: Date.now() };
-  enviar('alerta', a);
-  remoto.alerta(a); // painel do celular / push
-};
+const alerta = (conta, tipo, texto) => enviar('alerta', { conta, tipo, texto, em: Date.now() });
 
 // Escuta o WebSocket de cada conta pelo protocolo do DevTools, sem mexer na página do jogo
 app.on('web-contents-created', (_, wc) => {
@@ -187,7 +182,6 @@ app.on('web-contents-created', (_, wc) => {
   const conta = Number(wc.session.storagePath?.match(/conta(\d+)/)?.[1]);
   // logado: só vigia depois do 'welcome' (na tela de login não chega nada mesmo)
   const info = { conta, nick: null, placar: placarNovo(), logado: false, ultimaMsg: Date.now(), ultimoReconhecido: Date.now() };
-  remoto.registrarConta(conta, info, wc);
   wcPorConta[conta] = wc;
   infoPorConta[conta] = info;
   const atualizar = () => enviar('conta', { conta, nick: info.nick, placar: info.placar });
@@ -320,46 +314,6 @@ app.on('web-contents-created', (_, wc) => {
     setTimeout(() => recarregar('a página do jogo fechou'), quedas.length * 5000);
   });
 
-  // Compra pedida pelo celular: manda pela conexão aberta do jogo a MESMA mensagem que o botão
-  // "Comprar" da loja manda ({t:'shop.buy'}), e espera a resposta do servidor (evento 'compra' ou 'erro').
-  // Quem valida ouro/preço é o servidor do jogo; o remoto.js só deixa passar item do catálogo da loja.
-  let compraPendente = null;
-  const fimCompra = (r) => {
-    if (!compraPendente) return;
-    clearTimeout(compraPendente.timer);
-    compraPendente.resolve(r);
-    compraPendente = null;
-  };
-  // A resposta 'compra' do jogo traz a quantidade: só encerra a compra pedida se bater (uma compra feita
-  // ao mesmo tempo pela loja do próprio jogo não é confundida com a do celular)
-  const ehMinhaCompra = (e) => compraPendente && (e.qtd == null || Number(e.qtd) === compraPendente.qty);
-  info.comprar = async (kind, id, qty) => {
-    if (compraPendente) return { ok: false, erro: 'outra compra ainda em andamento' };
-    const d = wc.debugger;
-    let lista;
-    try {
-      const { result: proto } = await d.sendCommand('Runtime.evaluate', { expression: 'WebSocket.prototype' });
-      ({ objects: lista } = await d.sendCommand('Runtime.queryObjects', { prototypeObjectId: proto.objectId }));
-      const { result } = await d.sendCommand('Runtime.callFunctionOn', {
-        objectId: lista.objectId, returnByValue: true, arguments: [{ value: JSON.stringify({ t: 'shop.buy', kind, id, qty }) }],
-        functionDeclaration: `function (msg) {
-          const ws = this.find((w) => w.readyState === 1 && w.url.includes('${GAME_HOST}'));
-          if (!ws) return false;
-          ws.send(msg);
-          return true;
-        }`,
-      });
-      if (!result.value) return { ok: false, erro: 'conta sem conexão com o jogo' };
-    } catch (e) {
-      return { ok: false, erro: 'não consegui falar com o jogo: ' + e.message };
-    } finally {
-      if (lista) d.sendCommand('Runtime.releaseObject', { objectId: lista.objectId }).catch(() => {});
-    }
-    return new Promise((resolve) => {
-      compraPendente = { qty, resolve, timer: setTimeout(() => fimCompra({ ok: false, erro: 'o jogo não respondeu' }), 8000) };
-    });
-  };
-
   try { wc.debugger.attach('1.3'); } catch { return; }
   // Limitador de FPS: roda antes dos scripts do jogo em toda página. Só segura o ritmo do
   // requestAnimationFrame (a cena do jogo é desenhada por ele e anima por tempo, então não fica lenta);
@@ -387,14 +341,12 @@ app.on('web-contents-created', (_, wc) => {
     carga.quadros++;
     const ehWelcome = d.includes('"t":"welcome"');
     if (ehWelcome) { info.logado = true; info.bloqueio = null; info.avisouProtocolo = false; carga.tentativas = 0; carga.falhou = false; } // entrou: zera o retry
-    // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome (e erro, se há compra esperando)
-    const ehErro = compraPendente && d.includes('"t":"erro"');
+    // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome e mercado
     // alto-falante do Mercado (chat ao vivo) e vitrine de itens (resumo + médias) alimentam o aviso de preço
     const ehMercado = d.includes('"anuncioChat"') || (d.includes('"t":"market"') && d.includes('"aba":"itens"'));
-    if (!ehWelcome && !ehErro && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
+    if (!ehWelcome && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
     let m;
     try { m = JSON.parse(d); } catch { return; }
-    if (m.t === 'erro') return fimCompra({ ok: false, erro: m.msg ?? m.chave ?? 'recusada pelo jogo' });
     // só o chat AO VIVO ('chat'); o 'chat.historico' do login traz anúncios velhos
     if (m.t === 'chat') { const o = ofertaDoChat(m.anuncioChat); if (o) conferirOferta(conta, o); return; }
     if (m.t === 'market' && m.aba === 'itens') {
@@ -413,13 +365,6 @@ app.on('web-contents-created', (_, wc) => {
           hunts: m.hunts ?? [],
           consts: { tabelaTipos: m.tabelaTipos, ampliacaoHunt: m.ampliacaoHunt, multHpSelvagem: m.multHpSelvagem, multDanoSelvagem: m.multDanoSelvagem, tiposBoost: m.tiposBoost },
         };
-        info.ctx = {
-          hunts: Object.fromEntries((m.hunts ?? []).map((h) => [h.slug, h.nome])),
-          bolas: Object.fromEntries((m.catalogoBolas ?? []).map((b) => [b.id, b.nome])),
-          // o que a loja NPC vende (a mesma lista da aba Compra > Bolas do jogo)
-          bolasLoja: (m.catalogoBolas ?? []).filter((b) => b.compravel && b.priceGold > 0)
-            .map((b) => ({ id: b.id, nome: b.nome, preco: b.priceGold, captura: b.catchRate })),
-        };
       }
       info.eu = info.mesclar?.(m.estado) ?? info.eu;
       conferirBolas();
@@ -437,7 +382,6 @@ app.on('web-contents-created', (_, wc) => {
     info.ultimoReconhecido = Date.now();
     let mudou = false;
     for (const e of m.ev ?? []) {
-      if (e.k === 'compra' && ehMinhaCompra(e)) fimCompra({ ok: true, nome: e.nome, qtd: e.qtd, gasto: e.gasto });
       mudou = contar(info.placar, e) || mudou;
       const a = eventoParaAlerta(e);
       if (!a) continue;
@@ -517,7 +461,6 @@ app.whenReady().then(() => {
   win.webContents.on('will-navigate', (e) => e.preventDefault()); // e nunca sai do index.html
   win.webContents.on('before-input-event', atalhoFoco);
   win.loadFile(`${__dirname}/index.html`);
-  remoto.iniciar(win);
   // janela minimizada/na bandeja = ninguém vendo: o index.html baixa as contas pra 1 quadro por segundo
   const visibilidade = () => enviar('janela-visivel', win.isVisible() && !win.isMinimized());
   for (const ev of ['hide', 'show', 'minimize', 'restore']) win.on(ev, visibilidade);
