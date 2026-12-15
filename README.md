@@ -21,13 +21,13 @@ O MultiIdle procura versão nova sozinho (ao abrir e a cada 3 horas) e baixa em 
 - **Não deixa o jogo desacelerar** quando a janela está minimizada. O X esconde o app na bandeja, e as contas continuam rodando.
 - **Alertas:** shiny visto ou capturado, capturas, desmaio, boss, item vendido no Market, pokébolas acabando e conta travada. Os alertas aparecem como notificação do Windows, com sons próprios.
 - **💸 Aviso de preço bom no Mercado:** você cria regras ("Fire Stone até 500", "qualquer item abaixo de 70% da média", "Pikachu shiny até 10.000") e o MultiIdle avisa quando aparecer, pelos anúncios com alto-falante e pelo menor preço da vitrine. Ele só avisa: a compra é sua, pelo jogo.
-- **🎯 HUNT:** o botão HUNT de cada conta abre, por cima da tela dela, onde o pokémon em campo ganha mais XP por hora: todas as hunts simuladas com os stats reais dele, o XP/h do pokémon e do treinador já com os bônus ativos, abates/h, tempo até o próximo nível, risco de morte e o melhor golpe. As fórmulas vêm do próprio jogo, sempre na versão no ar. Motor baseado no [/hunt for PokeIdle](https://chromewebstore.google.com/detail/hunt-for-pokeidle/mhnplloljgchpfpcpbhmcokmnefodjnh), de Liang, usado com autorização dele.
+- **🎯 HUNT:** o botão HUNT de cada conta abre, por cima da tela dela, onde o pokémon em campo ganha mais XP por hora: todas as hunts simuladas com os stats reais dele, o XP/h do pokémon e do treinador já com os bônus ativos, abates/h, tempo até o próximo nível, risco de morte e o melhor golpe. O **▶ Ir** leva a conta direto para a hunt escolhida. As fórmulas vêm do próprio jogo, sempre na versão no ar. Motor baseado no [/hunt for PokeIdle](https://chromewebstore.google.com/detail/hunt-for-pokeidle/mhnplloljgchpfpcpbhmcokmnefodjnh), de Liang, usado com autorização dele.
 - **📺 Lives parceiras da Twitch:** a lista das lives oficiais do PokeIdle, no mesmo visual do jogo, com o bônus de cada conta. Um clique abre a live no seu navegador.
 - **Recarrega sozinho** a conta que travar e aperta o "Recarregar agora" quando o jogo atualiza.
 - **🍃 Modo Economia** do próprio jogo, numa conta ou em todas, para pesar menos no PC.
 
 ## O que ele NÃO faz
-Ele não joga por você: não captura, não ataca e não joga pokébolas sozinho. Ele só mostra as contas e lê o que o jogo informa. Ele não envia nada ao jogo por conta própria: no máximo recarrega a página e aperta o "Recarregar agora".
+Ele não joga por você: não captura, não ataca e não joga pokébolas sozinho. Ele só mostra as contas e lê o que o jogo informa. Ele não envia nada ao jogo por conta própria: no máximo recarrega a página e aperta o "Recarregar agora". A única mensagem que ele manda ao jogo é a troca de hunt, quando **você** clica em **▶ Ir** no HUNT, e é a mesma que o clique numa hunt do mapa do jogo manda.
 
 ## Para quem desenvolve
 ```

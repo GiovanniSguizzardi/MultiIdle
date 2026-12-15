@@ -146,6 +146,57 @@ ipcMain.handle('hunt', async (_, { conta, comPocao }) => {
   }
 });
 
+// "▶ Ir" do HUNT: manda pela conexão aberta da conta a MESMA mensagem do clique numa hunt do mapa do jogo
+// ({t:'hunt.select'}, que o próprio jogo também manda pelo atalho ?hunt= da URL). Quem valida nível, combate e
+// espera entre trocas é o servidor. Safari e Torre ficam com a pessoa: ali o jogo pede confirmação antes de sair.
+async function enviarAoJogo(wc, msg) {
+  const d = wc.debugger;
+  let lista;
+  try {
+    const { result: proto } = await d.sendCommand('Runtime.evaluate', { expression: 'WebSocket.prototype' });
+    ({ objects: lista } = await d.sendCommand('Runtime.queryObjects', { prototypeObjectId: proto.objectId }));
+    const { result } = await d.sendCommand('Runtime.callFunctionOn', {
+      objectId: lista.objectId, returnByValue: true, arguments: [{ value: JSON.stringify(msg) }],
+      functionDeclaration: `function (msg) {
+        const ws = this.find((w) => w.readyState === 1 && w.url.includes('${GAME_HOST}'));
+        if (!ws) return false;
+        ws.send(msg);
+        return true;
+      }`,
+    });
+    return result.value === true;
+  } catch {
+    return false;
+  } finally {
+    if (lista) d.sendCommand('Runtime.releaseObject', { objectId: lista.objectId }).catch(() => {});
+  }
+}
+const fimTrocaHunt = (info, r) => {
+  const e = info.esperaHunt;
+  if (!e) return;
+  clearTimeout(e.timer);
+  info.esperaHunt = null;
+  e.resolve(r);
+};
+ipcMain.handle('hunt-ir', async (_, { conta, slug }) => {
+  const info = infoPorConta[conta];
+  const wc = wcPorConta[conta];
+  const eu = info?.eu;
+  if (!info?.logado || !eu || !wc || wc.isDestroyed()) return { ok: false, erro: 'a conta não está no jogo' };
+  const h = (info.huntCtx?.hunts ?? []).find((x) => x.slug === slug);
+  if (!h) return { ok: false, erro: 'hunt desconhecida' };
+  if (eu.huntSlug === slug && !eu.noCentro) return { ok: true };
+  if ((Number(eu.level) || 0) < (Number(h.nivel) || 0)) return { ok: false, erro: `${h.nome ?? slug} precisa do treinador no Nv ${h.nivel}` };
+  if (eu.safari?.dentro && !eu.noCentro) return { ok: false, erro: 'a conta está no Safari: saia pelo jogo (ele confirma antes, por causa do ticket)' };
+  if (eu.torre && !eu.noCentro) return { ok: false, erro: 'a conta está na Torre: saia pelo jogo (ele confirma antes)' };
+  if (info.esperaHunt) return { ok: false, erro: 'outra troca de hunt ainda em andamento' };
+  const r = new Promise((resolve) => {
+    info.esperaHunt = { slug, resolve, timer: setTimeout(() => fimTrocaHunt(info, { ok: false, erro: 'o jogo não trocou de hunt (em combate ou na espera entre trocas?). Tente de novo em alguns segundos' }), 8000) };
+  });
+  if (!(await enviarAoJogo(wc, { t: 'hunt.select', slug }))) fimTrocaHunt(info, { ok: false, erro: 'a conta está sem conexão com o jogo' });
+  return r;
+});
+
 // Ctrl+1..4 foca a conta (o mesmo que o ⛶). Vem de qualquer lugar da janela, inclusive de dentro de
 // uma conta: por isso é lido aqui, antes da página do jogo receber a tecla.
 function atalhoFoco(e, input) {
@@ -341,12 +392,15 @@ app.on('web-contents-created', (_, wc) => {
     carga.quadros++;
     const ehWelcome = d.includes('"t":"welcome"');
     if (ehWelcome) { info.logado = true; info.bloqueio = null; info.avisouProtocolo = false; carga.tentativas = 0; carga.falhou = false; } // entrou: zera o retry
-    // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome e mercado
+    // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome e mercado (e erro, com troca de hunt esperando)
+    const ehErro = info.esperaHunt && d.includes('"t":"erro"');
     // alto-falante do Mercado (chat ao vivo) e vitrine de itens (resumo + médias) alimentam o aviso de preço
     const ehMercado = d.includes('"anuncioChat"') || (d.includes('"t":"market"') && d.includes('"aba":"itens"'));
-    if (!ehWelcome && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
+    if (!ehWelcome && !ehErro && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
     let m;
     try { m = JSON.parse(d); } catch { return; }
+    // o motivo traduzido o jogo já mostra como aviso na tela da conta
+    if (m.t === 'erro') return fimTrocaHunt(info, { ok: false, erro: 'o jogo recusou a troca: veja o aviso na tela da conta' });
     // só o chat AO VIVO ('chat'); o 'chat.historico' do login traz anúncios velhos
     if (m.t === 'chat') { const o = ofertaDoChat(m.anuncioChat); if (o) conferirOferta(conta, o); return; }
     if (m.t === 'market' && m.aba === 'itens') {
@@ -367,6 +421,7 @@ app.on('web-contents-created', (_, wc) => {
         };
       }
       info.eu = info.mesclar?.(m.estado) ?? info.eu;
+      if (info.esperaHunt && info.eu?.huntSlug === info.esperaHunt.slug) fimTrocaHunt(info, { ok: true });
       conferirBolas();
       setCentro(!!info.eu?.noCentro);
       const tw = info.eu?.twitch ?? null;

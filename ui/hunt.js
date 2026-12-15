@@ -35,6 +35,19 @@ function riscoHtml(l) {
   return `<span class="hunt-risco-${c}" title="O golpe mais forte do selvagem tira ${p}% do seu HP">${p}% HP</span>`;
 }
 
+// ▶ Ir: só nas hunts liberadas que não são a atual (Safari, Torre e combate quem confere é o main.js e o jogo)
+const botaoIr = (l, d, rot) => (l.liberada && l.slug !== d.huntAtual
+  ? `<button class="hunt-ir" data-ir="${escHtml(l.slug)}" title="Levar a conta pra ${escHtml(l.nome)} (o mesmo que clicar nela no mapa do jogo)">${rot}</button>` : '');
+
+async function irPraHunt(pane, i, botao) {
+  botao.disabled = true;
+  botao.textContent = '⟳ indo…';
+  const r = await ipcRenderer.invoke('hunt-ir', { conta: i, slug: botao.dataset.ir }).catch((e) => ({ ok: false, erro: e.message }));
+  pane.hunt.erro = r.ok ? null : r.erro;
+  if (r.ok) return calcularHunt(pane, i); // recalcula com a hunt nova (o "você está aqui" muda de linha)
+  pintarHunt(pane);
+}
+
 function pintarHunt(pane) {
   const h = pane.hunt;
   const corpo = pane.querySelector('.hunt-corpo');
@@ -66,7 +79,8 @@ function pintarHunt(pane) {
   const cardMelhor = melhor
     ? `<div class="grande ouro">${xpCurto(melhor.xpPokemonH)} XP/h</div>
        <div class="linha"><b>${escHtml(melhor.nome)}</b> · Nv ${melhor.nivel} · ${escHtml(NOME_REGIAO(melhor.regiao))}</div>
-       <div class="linha">${atual === melhor ? '<span class="verde">✓ você já está na melhor</span>' : ganho > 0 ? `<span class="verde">+${Math.round(ganho * 100)}% de XP</span> que a atual · ` : ''}próximo nível em <b>${duracao(faltaPk / melhor.xpPokemonH)}</b></div>`
+       <div class="linha">${atual === melhor ? '<span class="verde">✓ você já está na melhor</span>' : ganho > 0 ? `<span class="verde">+${Math.round(ganho * 100)}% de XP</span> que a atual · ` : ''}próximo nível em <b>${duracao(faltaPk / melhor.xpPokemonH)}</b></div>
+       ${botaoIr(melhor, d, '▶ Ir pra lá')}`
     : '<div class="linha">Nenhuma hunt viável com esse filtro</div>';
 
   const visiveis = huntPrefs.todas ? linhas : linhas.slice(0, HUNT_TOPO);
@@ -93,7 +107,7 @@ function pintarHunt(pane) {
       <tbody>${visiveis.map((l, k) => `
         <tr class="${[l === atual && 'atual', !l.liberada && 'trancada', k < 3 && !l.inviavel && 'top'].filter(Boolean).join(' ')}">
           <td class="pos">${k + 1}</td>
-          <td class="nome"><b>${escHtml(l.nome)}</b><br><small>Nv ${l.nivel} · ${escHtml(NOME_REGIAO(l.regiao))}${l.especie && l.especie !== l.nome ? ` · ${escHtml(l.especie)}` : ''}${l.liberada ? '' : ' · 🔒'}</small></td>
+          <td class="nome">${botaoIr(l, d, '▶ Ir')}<b>${escHtml(l.nome)}</b><br><small>Nv ${l.nivel} · ${escHtml(NOME_REGIAO(l.regiao))}${l.especie && l.especie !== l.nome ? ` · ${escHtml(l.especie)}` : ''}${l.liberada ? '' : ' · 🔒'}</small></td>
           <td class="xp">${l.inviavel ? '—' : xpCurto(l.xpPokemonH)}</td>
           <td class="c-tr">${l.inviavel ? '—' : xpCurto(l.xpTreinadorH)}</td>
           <td title="${l.kphFaixa ? `entre ${Math.round(l.kphFaixa[0])} e ${Math.round(l.kphFaixa[1])} por hora` : ''}">${l.inviavel ? '—' : `${l.ritmo === 'medido' ? '' : '≈'}${Math.round(l.kph).toLocaleString('pt-BR')}`}</td>
@@ -150,8 +164,9 @@ function alternarHunt(pane, i) {
   if (!pane.huntLigada) {
     pane.huntLigada = true;
     janela.onclick = (e) => {
-      const alvo = e.target.closest('[data-h], [data-ord]');
+      const alvo = e.target.closest('[data-h], [data-ord], [data-ir]');
       if (!alvo) return;
+      if (alvo.dataset.ir) return irPraHunt(pane, i, alvo);
       if (alvo.dataset.h === 'fechar') return alternarHunt(pane, i);
       if (alvo.dataset.h === 'atualizar') return calcularHunt(pane, i);
       if (alvo.dataset.h === 'todas') { huntPrefs.todas = !huntPrefs.todas; return pintarHunt(pane); }

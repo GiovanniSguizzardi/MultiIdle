@@ -11,12 +11,19 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// ---- a página de jogo falsa: só os ids que o MultiIdle lê ----
+// ---- a página de jogo falsa: os ids que o MultiIdle lê e uma "conexão" que só guarda o que receberia ----
 const PAGINA = `<!doctype html><meta charset="utf-8"><title>jogo falso</title>
 <div id="sessao-tomada" class="modal hidden"></div>
 <div id="alerta-conta" class="modal hidden"></div>
 <div id="aviso-versao" class="hidden"><button id="aviso-versao-btn" onclick="location.reload()">Recarregar agora</button></div>
-`;
+<script>
+  window.__enviado = [];
+  const fake = Object.create(WebSocket.prototype); // o main.js acha a conexão do jogo pelo protótipo
+  Object.defineProperty(fake, 'readyState', { value: 1 });
+  Object.defineProperty(fake, 'url', { value: 'ws://' + location.host + '/' });
+  Object.defineProperty(fake, 'send', { value: (m) => window.__enviado.push(m) });
+  window.__conexao = fake;
+</script>`;
 const servidorJogo = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(PAGINA);
@@ -140,6 +147,28 @@ function iniciar() {
       await espera(300);
       igual(abertos, ['https://www.twitch.tv/patopapao'], 'links abertos');
       await js(`document.getElementById('lives').classList.remove('aberto'); 1`);
+    });
+
+    await teste('🎯 HUNT ▶ Ir: manda a troca do jogo, espera ele confirmar e respeita as travas', async () => {
+      const hunts = [{ slug: 'rota-1', nome: 'Rota 1', nivel: 1 }, { slug: 'rota-2', nome: 'Rota 2', nivel: 5 }, { slug: 'cume', nome: 'Cume', nivel: 99 }];
+      welcome(3, { level: 10, huntSlug: 'rota-1' }, { hunts });
+      vivas.add(3);
+      await espera(300);
+      const ir = (slug) => js(`require('electron').ipcRenderer.invoke('hunt-ir', { conta: 3, slug: '${slug}' })`);
+      ok(/Nv 99/.test((await ir('cume')).erro), 'hunt trancada deveria ser recusada');
+      const indo = ir('rota-2');
+      await espera(500);
+      igual(await wcs[3].executeJavaScript('window.__enviado'), ['{"t":"hunt.select","slug":"rota-2"}'], 'mensagem enviada ao jogo');
+      frame(3, { t: 'estado', estado: { huntSlug: 'rota-2' } });
+      igual(await indo, { ok: true }, 'troca confirmada');
+      const recusa = ir('rota-1');
+      await espera(300);
+      frame(3, { t: 'erro', chave: 'hunt.trocaEspera', params: { s: 5 } });
+      ok(/recusou/.test((await recusa).erro), 'erro do jogo vira recusa');
+      frame(3, { t: 'estado', estado: { safari: { dentro: true } } });
+      ok(/Safari/.test((await ir('rota-1')).erro), 'no Safari quem sai é a pessoa');
+      igual((await wcs[3].executeJavaScript('window.__enviado')).length, 2, 'mensagens enviadas no total');
+      vivas.delete(3);
     });
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {

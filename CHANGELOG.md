@@ -3,6 +3,12 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.7.0 — ▶ Ir direto pra hunt pelo HUNT
+
+### ✨ Novidades
+- **Botão ▶ Ir no 🎯 HUNT:** em cada hunt liberada da lista e no card "Melhor hunt pra XP". Um clique leva a conta direto para lá, sem abrir o mapa do jogo. É a mesma troca que o clique no mapa faz, e o jogo continua valendo as regras dele: se a conta estiver em combate ou na espera entre trocas, ele recusa e mostra o aviso na tela da conta.
+- **No Safari ou na Torre, o ▶ Ir não tira a conta de lá:** o jogo pede confirmação antes de sair (por causa do ticket e do andar), então a saída fica com você, pelo jogo.
+
 ## v1.6.0 — 🎯 HUNT de volta e adeus ao painel do celular
 
 ### 🐛 Correções
