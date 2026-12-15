@@ -182,6 +182,29 @@
   .hunt-ir { height: 22px; padding: 0 8px; font-size: 11px; white-space: nowrap; }
   .hunt-card .hunt-ir { margin-top: 6px; }
   .hunt-tabela td.nome .hunt-ir { float: right; margin: 2px 0 0 8px; }
+  /* 📋 Modo Painel: o card cobre a tela do jogo (que cai pra 1 fps); o HUNT abre por cima dele */
+  .cartao { display: none; position: absolute; inset: 4px; z-index: 1; flex-direction: column; gap: 10px; padding: 12px 14px; overflow: auto; border-radius: 4px; background: var(--vao); color: var(--sobre-mad); font-size: 12px; }
+  #grid.painel .pane:not(.ver) .cartao { display: flex; }
+  .bar [data-a="cartao"] { display: none; }
+  #grid.painel .pane.ver .bar [data-a="cartao"] { display: inline-block; }
+  #grid.painel .pane:not(.ver) .bar :is([data-a="zout"], [data-a="zreset"], [data-a="zin"], [data-a="eco"], [data-a="mute"]) { display: none; }
+  #btnPainel.ativo { filter: brightness(1.2); box-shadow: inset 0 0 0 2px var(--ouro-luz); }
+  .ct-topo { display: flex; align-items: center; gap: 8px; }
+  .ct-local { flex: 1; font-size: 14px; font-weight: 700; color: #fff; }
+  .ct-local.cacando { color: #8ff2bb; }
+  .ct-aviso { padding: 8px 10px; border-radius: 6px; background: #0003; font-weight: 700; }
+  .ct-treinador { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .ct-barra { display: inline-block; width: 90px; height: 7px; border-radius: 4px; background: #0006; overflow: hidden; vertical-align: middle; }
+  .ct-barra i { display: block; height: 100%; background: #8fd0ff; }
+  .ct-barra.hp-ok i { background: #3ddc84; } .ct-barra.hp-medio i { background: #ffd23f; } .ct-barra.hp-baixo i { background: #ff5b4f; }
+  .ct-equipe { display: grid; gap: 4px; }
+  .ct-pk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px; border-radius: 6px; background: #00000026; }
+  .ct-pk.ativo { box-shadow: inset 0 0 0 1px #2fbf71aa; background: color-mix(in srgb, #3ddc84 10%, transparent); }
+  .ct-pk-nome { flex: 1 1 140px; min-width: 0; font-weight: 700; color: #fff; }
+  .ct-hunt { padding: 8px 10px; border-radius: 6px; background: #00000026; line-height: 1.9; }
+  .ct-hunt .hunt-ir { margin-left: 4px; }
+  .ct-alerta { color: var(--vao-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ct-dim { color: var(--vao-dim); } .ct-verde { color: #8ff2bb; font-weight: 700; } .ct-erro { color: #ffb3b3; } .ct-pouco { color: #ff8a80; font-weight: 700; }
   .hunt-tabela tr.top td.pos { color: var(--ouro-luz); font-weight: 700; }
   .hunt-risco-ok { color: #8ff2bb; } .hunt-risco-medio { color: #ffd23f; } .hunt-risco-alto { color: #ff9b6b; } .hunt-risco-morte { color: #ff6b6b; font-weight: 700; }
   .hunt-tipo { display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 #0006; margin-right: 3px; }
@@ -202,6 +225,7 @@
     <button data-l="l13" title="1 grande + 3 pequenas (⭐ escolhe a grande)">◧ 1+3</button>
     <button data-l="l14" title="4 lado a lado">▥ 4</button>
   </span>
+  <button id="btnPainel" title="📋 Modo Painel: troca a tela do jogo de cada conta por um card com o resumo dela (onde está, equipe com HP, bolas, melhor hunt). A cena do jogo quase para: fica leve como na bandeja.">📋 Painel</button>
   <button id="btnFps" title="Quadros por segundo da cena de cada conta. Menos = menos CPU/GPU (o farm é no servidor, não muda nada no jogo). Contas escondidas ou com a janela minimizada já caem pra 1 fps sozinhas."></button>
   <button id="ecoTodas" title="Liga/desliga o Modo Economia do jogo em todas as contas (para de desenhar a cena; o farm continua)">🍃 Eco: todas</button>
   <span id="ultimo" class="vao"></span>
@@ -254,5 +278,6 @@
 <script src="ui/lives.js"></script>
 <script src="ui/hunt.js"></script>
 <script src="ui/fps.js"></script>
+<script src="ui/painel.js"></script>
 </body>
 </html>

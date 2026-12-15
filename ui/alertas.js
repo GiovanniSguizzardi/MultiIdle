@@ -75,6 +75,7 @@ ipcRenderer.on('alerta', (_, a) => {
   if (!$('painel').classList.contains('aberto')) $('naoLidos').textContent = `(${++naoLidos})`;
   const pAlerta = panes[a.conta - 1];
   if (pAlerta) { pAlerta.classList.remove('alerta'); void pAlerta.offsetWidth; pAlerta.classList.add('alerta'); } // reinicia o pisca
+  if (pAlerta) { pAlerta.ultimoAlerta = { hora, texto: `${TIPOS[a.tipo]}${a.texto ? ': ' + a.texto : ''}` }; pintarCartao(pAlerta); }
   // notificação do Windows só pra Pokémon desmaiado; o resto fica no histórico e no som
   if (a.tipo === 'desmaiou') new Notification(`MultiIdle — ${nomes[a.conta]}`, { body: `${TIPOS[a.tipo]}${a.texto ? ': ' + a.texto : ''}` });
 });

@@ -46,6 +46,7 @@ async function irPraHunt(pane, i, botao) {
   pane.hunt.erro = r.ok ? null : r.erro;
   if (r.ok) return calcularHunt(pane, i); // recalcula com a hunt nova (o "você está aqui" muda de linha)
   pintarHunt(pane);
+  pintarCartao(pane);
 }
 
 function pintarHunt(pane) {
@@ -148,11 +149,13 @@ async function calcularHunt(pane, i) {
   h.calculando = true;
   const aberta = () => !pane.querySelector('.hunt').classList.contains('oculto');
   if (aberta()) pintarHunt(pane);
+  pintarCartao(pane);
   const r = await ipcRenderer.invoke('hunt', { conta: i, comPocao: huntPrefs.comPocao }).catch((e) => ({ ok: false, erro: e.message }));
   h.calculando = false;
   if (r.ok) { h.dados = r.r; h.erro = null; } else h.erro = r.erro;
   marcarBotaoHunt(pane);
   if (aberta()) pintarHunt(pane);
+  pintarCartao(pane);
 }
 
 function alternarHunt(pane, i) {

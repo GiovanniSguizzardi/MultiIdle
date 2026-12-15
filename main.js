@@ -12,7 +12,7 @@ const APP_ID = 'com.gibas.multiidle'; // o mesmo do instalador (package.json > b
 // O return para aqui: a segunda cópia não registra nada.
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 const { eventoParaAlerta, placarNovo, contar } = require('./alertas');
-const { criarMesclador } = require('./estado');
+const { criarMesclador, resumir } = require('./estado');
 const { decidirRetry } = require('./retry');
 const { avaliar, ofertaDoChat, ofertasDoResumo, textoDaOferta } = require('./precos');
 const { GAME_URL, GAME_HOST, IDS, LS, LIMITES, protocoloMudou } = require('./protocolo');
@@ -236,6 +236,16 @@ app.on('web-contents-created', (_, wc) => {
   wcPorConta[conta] = wc;
   infoPorConta[conta] = info;
   const atualizar = () => enviar('conta', { conta, nick: info.nick, placar: info.placar });
+  // 📋 Modo Painel: o card da conta. O estado chega várias vezes por segundo: manda no máximo a cada 2 s, e só se mudou.
+  let resumoTimer = null;
+  let ultimoResumo = '';
+  const mandarResumo = () => {
+    resumoTimer ??= setTimeout(() => {
+      resumoTimer = null;
+      const r = JSON.stringify({ r: info.logado ? resumir(info.eu, info.huntCtx?.hunts) : null, bloqueio: info.bloqueio ?? null });
+      if (r !== ultimoResumo) { ultimoResumo = r; enviar('resumo', { conta, ...JSON.parse(r) }); }
+    }, 2000);
+  };
   // links que o jogo abre em aba nova (Discord, termos, ChatGPT...) vão pro navegador da pessoa, nunca numa
   // janela do Electron. O login com Google/Discord é por redirecionamento na própria conta, não passa aqui.
   wc.setWindowOpenHandler(({ url }) => {
@@ -265,7 +275,7 @@ app.on('web-contents-created', (_, wc) => {
   const carga = { desde: Date.now(), tentativas: 0, falhou: false, quadros: 0 };
   info.carga = carga;
   // página nova: até o próximo welcome não se sabe onde a conta está
-  wc.on('did-navigate', () => { carga.desde = Date.now(); carga.falhou = false; carga.quadros = 0; setCentro(false); });
+  wc.on('did-navigate', () => { carga.desde = Date.now(); carga.falhou = false; carga.quadros = 0; setCentro(false); mandarResumo(); });
   wc.on('did-fail-load', (_e, codigo, _desc, _url, principal) => {
     if (principal && codigo !== -3) carga.falhou = true; // -3 = navegação cancelada (normal num reload)
   });
@@ -306,6 +316,7 @@ app.on('web-contents-created', (_, wc) => {
           : 'o jogo mostrou um aviso na conta (veja na tela dela)');
       }
       info.bloqueio = bloqueio;
+      mandarResumo();
       return;
     }
     // detector de "o jogo mudou": avisa uma vez (rearma quando um welcome é reconhecido de novo)
@@ -423,6 +434,7 @@ app.on('web-contents-created', (_, wc) => {
       info.eu = info.mesclar?.(m.estado) ?? info.eu;
       if (info.esperaHunt && info.eu?.huntSlug === info.esperaHunt.slug) fimTrocaHunt(info, { ok: true });
       conferirBolas();
+      mandarResumo();
       setCentro(!!info.eu?.noCentro);
       const tw = info.eu?.twitch ?? null;
       const assinatura = JSON.stringify(tw);

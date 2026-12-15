@@ -1,6 +1,6 @@
 // Peças usadas por todas as telas: módulos, atalho $ e escape de HTML.
 
-const { GAME_URL, GAME_HOST, LS } = require('./protocolo');
+const { GAME_URL, GAME_HOST, LS, LIMITES } = require('./protocolo');
 const grid = document.getElementById('grid');
 const { ipcRenderer } = require('electron');
 const { TIPOS } = require('./alertas');

@@ -6,6 +6,7 @@ for (let i = 1; i <= 4; i++) {
   pane.innerHTML = `
     <div class="bar">
       <span class="contorno nome">Conta ${i}</span><span class="aviso-centro" title="A conta está no Centro Pokémon: não está caçando">🏥 NO CENTRO</span><span class="placar" title="Desde que o app abriu: capturas · shinies · abates · desmaios"></span><span class="desemp" title="Quanto esta conta está gastando: CPU em % do PC e memória. Atualiza a cada 5 s."></span>
+      <button data-a="cartao" title="Voltar pro card desta conta (📋 Modo Painel)">📋</button>
       <button data-a="grande" title="Deixar esta conta grande">⭐</button>
       <button data-a="hunt" class="btn-hunt" title="🎯 HUNT: onde o pokémon em campo desta conta ganha mais XP por hora">HUNT</button>
       <button data-a="zout" title="Diminuir zoom">−</button>
@@ -67,6 +68,7 @@ for (let i = 1; i <= 4; i++) {
     if (a === 'reload') wv.reload();
     if (a === 'hunt') alternarHunt(pane, i);
     if (a === 'mute') setMudo(!wv.isAudioMuted());
+    if (a === 'cartao') { pane.classList.remove('ver'); aplicarFps(); pintarCartao(pane); }
     if (a === 'max') focar(pane.classList.contains('max') ? 0 : i);
   };
 }

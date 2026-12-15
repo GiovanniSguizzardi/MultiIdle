@@ -6,6 +6,7 @@ let janelaVisivel = true;
 function fpsDaConta(pane) {
   if (!janelaVisivel) return 1; // minimizada ou na bandeja: ninguém vendo
   if (grid.classList.contains('solo') && !pane.classList.contains('max')) return 1; // escondida atrás do ⛶
+  if (grid.classList.contains('painel') && !pane.classList.contains('ver')) return 1; // 📋 Modo Painel: o card cobre a tela
   return fpsEscolhido;
 }
 function aplicarFps() {

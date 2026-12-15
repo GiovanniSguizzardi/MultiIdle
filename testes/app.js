@@ -81,6 +81,9 @@ function iniciar() {
   async function rodar() {
     const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('index.html'));
     const w = win.webContents;
+    // janela escondida, minimizada ou coberta o app deixa em 1 fps (e o Windows nem desenha), de propósito.
+    // Quem mede o desenho de verdade traz a janela pra frente, por cima das outras, só enquanto mede.
+    const aVista = async () => { if (win.isMinimized()) win.restore(); win.setAlwaysOnTop(true); win.showInactive(); await espera(400); };
     const js = (s) => w.executeJavaScript(s);
     const log = () => js(`[...document.getElementById('log').children].map((d) => d.innerText).join(' // ')`);
     const welcome = (k, estado, extra = {}) => frame(k, { t: 'welcome', hunts: [], catalogoBolas: [{ id: 1, nome: 'Poké Ball', priceGold: 200, compravel: true }],
@@ -94,7 +97,8 @@ function iniciar() {
 
     await teste('shiny capturado vira alerta e entra no placar da conta', async () => {
       enviado(1, { t: 'hello', nick: 'AshTeste' });
-      welcome(1, { level: 10, gold: 5000, balls: { 1: 500 }, items: { 200: 8, 205: 1 } });
+      welcome(1, { level: 10, gold: 5000, balls: { 1: 500 }, huntSlug: 'rota-1', activeId: 7, pokemons: [{ id: 7, nome: 'Pikachu', level: 9, hp: 20, maxHp: 40, slot: 0 }] },
+        { hunts: [{ slug: 'rota-1', nome: 'Rota 1', nivel: 1 }] });
       vivas.add(1);
       frame(1, { t: 'batalha', ev: [{ k: 'capturado', pokemon: { nome: 'Pikachu', level: 5, shiny: true } }, { k: 'morte', quem: 'selvagem', xpTreinador: 10 }] });
       await espera(400);
@@ -149,6 +153,19 @@ function iniciar() {
       await js(`document.getElementById('lives').classList.remove('aberto'); 1`);
     });
 
+    await teste('📋 Modo Painel: card com o resumo da conta e a tela dela a 1 fps', async () => {
+      await js(`document.getElementById('btnPainel').click(); 1`);
+      await espera(2500); // o resumo vem no máximo a cada 2 s
+      const texto = await js(`document.querySelectorAll('.pane')[0].querySelector('.cartao').innerText`);
+      ok(['Rota 1', 'Nv 10', 'Pikachu', '50% HP', '500'].every((x) => texto.includes(x)), 'card: ' + texto.replace(/\s+/g, ' '));
+      igual(await wcs[1].executeJavaScript('window.__miFps.alvo'), 1, 'fps da conta em card');
+      await js('janelaVisivel = true; 1'); // a regra do card, sem depender de a janela de teste estar à vista agora
+      await js(`document.querySelector('.pane .cartao [data-c="ver"]').click(); 1`);
+      await espera(300);
+      ok((await wcs[1].executeJavaScript('window.__miFps.alvo')) > 1, '👁 Ver o jogo não devolveu o fps');
+      await js(`document.getElementById('btnPainel').click(); 1`);
+    });
+
     await teste('🎯 HUNT ▶ Ir: manda a troca do jogo, espera ele confirmar e respeita as travas', async () => {
       const hunts = [{ slug: 'rota-1', nome: 'Rota 1', nivel: 1 }, { slug: 'rota-2', nome: 'Rota 2', nivel: 5 }, { slug: 'cume', nome: 'Cume', nivel: 99 }];
       welcome(3, { level: 10, huntSlug: 'rota-1' }, { hunts });
@@ -172,10 +189,7 @@ function iniciar() {
     });
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {
-      // janela coberta por outra o Windows nem desenha (0 fps, de propósito): por cima só durante a medição
-      win.setAlwaysOnTop(true);
-      win.showInactive();
-      await espera(300);
+      await aVista();
       const fps = await wcs[3].executeJavaScript(`new Promise((ok) => { window.__miFps.alvo = 10; let n = 0, fim = false;
         const l = () => { if (fim) return; n++; requestAnimationFrame(l); }; requestAnimationFrame(l);
         setTimeout(() => { fim = true; ok(n / 2); }, 2000); })`);

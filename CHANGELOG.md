@@ -3,6 +3,24 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.8.0 — 📋 Modo Painel: as 4 contas num relance, quase sem gastar o PC
+
+### ✨ Novidades
+- **Botão 📋 Painel no topo.** Ligado, a tela do jogo de cada conta vira um card com:
+  - onde a conta está: hunt, Centro Pokémon, Safari, Torre, Casa, arena, ou se ela está pausada ou carregando;
+  - nível do treinador com a barra de XP, ouro e pokébolas (em vermelho quando estão acabando);
+  - a equipe com a barra de HP de cada pokémon, e o pokémon em campo também com a barra de XP;
+  - a melhor hunt pro pokémon em campo, com o **▶ Ir**. Ela se recalcula sozinha a cada 5 minutos;
+  - o último alerta daquela conta.
+- **👁 Ver o jogo** mostra a tela de uma conta sem sair do modo. O **📋** na barra dela volta pro card.
+- A escolha fica salva: o MultiIdle abre do jeito que você deixou.
+
+### ⚡ Desempenho
+- **No Modo Painel, as contas em card caem pra 1 fps**, igual a quando o MultiIdle está na bandeja. Dá pra deixar a janela aberta acompanhando tudo, quase sem gastar CPU nem placa de vídeo.
+
+### 🔧 Por dentro
+- Teste do app mais confiável: só traz a janela de teste pra frente quando mede o desenho da tela, e não falha se ela for minimizada no meio.
+
 ## v1.7.0 — ▶ Ir direto pra hunt pelo HUNT
 
 ### ✨ Novidades

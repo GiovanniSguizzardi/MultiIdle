@@ -22,7 +22,33 @@ function criarMesclador() {
   }
 }
 
-module.exports = { criarMesclador };
+const n = (v) => Number(v) || 0;
+// quanto do nível já foi (0–100), pelos campos xp / xpNivel / xpProximo que o jogo manda
+const pctNivel = (o) => { const faixa = n(o.xpProximo) - n(o.xpNivel); return faixa > 0 ? Math.min(100, Math.max(0, (n(o.xp) - n(o.xpNivel)) / faixa * 100)) : 0; };
+
+// O card da conta no 📋 Modo Painel. hunts: a lista do welcome ({ slug, nome }).
+function resumir(eu, hunts = []) {
+  if (!eu) return null;
+  const nomeHunt = hunts.find((h) => h.slug === eu.huntSlug)?.nome ?? eu.huntSlug;
+  const [icone, local] = eu.noCentro ? ['🏥', 'Centro Pokémon']
+    : eu.boss?.arena ? ['⚔️', 'Arena de boss']
+    : eu.mistico ? ['🔮', 'Arena Mística']
+    : eu.torre ? ['🗼', 'Torre']
+    : eu.safari?.dentro ? ['🌿', 'Safari']
+    : eu.casa?.dentro ? ['🏠', 'Casa']
+    : eu.huntSlug ? ['🗺️', nomeHunt]
+    : ['🧭', 'Escolhendo mapa'];
+  const equipe = (eu.pokemons ?? []).filter((p) => p.slot != null).sort((a, b) => a.slot - b.slot).map((p) => ({
+    nome: p.nome, level: n(p.level), shiny: !!p.shiny, ativo: p.id === eu.activeId,
+    hpPct: n(p.maxHp) > 0 ? Math.min(100, n(p.hp) / n(p.maxHp) * 100) : 0, xpPct: pctNivel(p),
+  }));
+  return {
+    icone, local, cacando: icone === '🗺️', level: n(eu.level), xpPct: pctNivel(eu), gold: n(eu.gold),
+    bolas: Object.values(eu.balls ?? {}).reduce((s, q) => s + n(q), 0), equipe,
+  };
+}
+
+module.exports = { criarMesclador, resumir };
 
 if (require.main === module) {
   const assert = require('assert');
@@ -34,5 +60,11 @@ if (require.main === module) {
   assert.equal(eu.level, 10); // o que não veio na atualização continua valendo
   assert.deepEqual(eu.pokemons.map((p) => p.nome), ['Pikachu', 'Pidgey']);
   assert.equal(m({ noCentro: true }).noCentro, true);
+  const r = resumir(m({ noCentro: false }), [{ slug: 'rota-1', nome: 'Rota 1' }]);
+  assert.deepEqual([r.icone, r.local, r.cacando, r.xpPct, r.gold, r.bolas], ['🗺️', 'Rota 1', true, 50, 50, 30]);
+  assert.deepEqual(r.equipe.map((p) => [p.nome, p.ativo, p.hpPct]), [['Pikachu', true, 50], ['Pidgey', false, 100]]);
+  assert.equal(resumir(m({ noCentro: true })).local, 'Centro Pokémon');
+  assert.equal(resumir(m({ noCentro: false, safari: { dentro: true } })).icone, '🌿');
+  assert.equal(resumir(null), null);
   console.log('ok');
 }
