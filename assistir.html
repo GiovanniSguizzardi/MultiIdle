@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MultiIdle — 📺 Assistindo</title>
+<link rel="stylesheet" href="tema.css">
+<style>
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; gap: 10px; padding: 8px 8px 14px; box-sizing: border-box; overflow: hidden; }
+  #topo { display: flex; align-items: center; gap: 12px; padding: 9px 12px 11px; flex: none; }
+  #topo .titulo { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #topo .dica { flex: 1; color: var(--sobre-mad-dim); font-size: 11.5px; line-height: 1.4; }
+  #vagas { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; }
+  .vaga { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 8px 9px 12px; }
+  .vaga .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 2px 7px; }
+  .vaga .site { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .vaga input { flex: 1; min-width: 120px; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--vao); color: var(--sobre-mad);
+    box-shadow: inset 0 0 0 2px var(--mad-linha); font: 12px Tahoma, sans-serif; }
+  .vaga .erro { width: 100%; color: #ffb3b3; font-weight: 700; font-size: 11.5px; }
+  .vaga .erro:empty { display: none; }
+  .tela { flex: 1; display: flex; min-height: 0; padding: 3px; }
+  webview { flex: 1; border-radius: 4px; overflow: hidden; }
+  .vazia { margin: auto; max-width: 420px; padding: 12px; text-align: center; color: var(--vao-dim); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="topo" class="madeira">
+  <span class="contorno titulo">📺 Assistindo</span>
+  <span class="dica">Até <b>2 lives da Twitch e 2 da Kick</b>: com mais que isso os pontos param de entrar direito. Entre na sua conta de cada site uma vez,
+    dentro de uma vaga (o login vale pras duas). Minimizar ou mandar o MultiIdle pra bandeja deixa as lives rodando; fechar esta janela no X fecha as lives.
+    A Twitch já começa em 160p; na Kick, escolha a menor qualidade no player.</span>
+  <button id="atualizar" title="Buscar de novo os canais parceiros do PokeIdle (vêm das contas logadas)">🔄 Canais</button>
+</div>
+<div id="vagas"></div>
+<datalist id="lista-twitch"></datalist>
+<datalist id="lista-kick"></datalist>
+<script src="ui/assistir.js"></script>
+</body>
+</html>

@@ -43,7 +43,7 @@ function iniciar() {
   const electron = require('electron');
   const abertos = [];
   electron.shell.openExternal = async (u) => { abertos.push(u); }; // nada abre no navegador de verdade
-  const { app, BrowserWindow, ipcMain } = electron;
+  const { app, BrowserWindow, ipcMain, session } = electron;
   let regrasNoMain = null;
   ipcMain.on('regras-preco', (_, r) => { regrasNoMain = r; });
 
@@ -68,7 +68,9 @@ function iniciar() {
   app.on('web-contents-created', (_, wc) => {
     wc.on('console-message', (e) => { if (/Uncaught/.test(e.message)) errosJs.push(`${wc.getURL().slice(0, 50)}: ${e.message}`); });
     if (wc.getType() !== 'webview') return;
-    const c = Number(wc.session.storagePath.match(/conta(\d)/)[1]);
+    const conta = wc.session.storagePath?.match(/conta(\d)/);
+    if (!conta) return; // as lives da janela 📺 Assistindo
+    const c = Number(conta[1]);
     wc.on('did-navigate', () => { navegacoes[c]++; });
     wc.on('did-finish-load', () => {
       if (wcs[c]) return;
@@ -164,6 +166,43 @@ function iniciar() {
       await espera(300);
       ok((await wcs[1].executeJavaScript('window.__miFps.alvo')) > 1, '👁 Ver o jogo não devolveu o fps');
       await js(`document.getElementById('btnPainel').click(); 1`);
+    });
+
+    await teste('📺 Assistindo: 2 vagas da Twitch e 2 da Kick, canais do jogo na lista, volta aberto', async () => {
+      // Twitch e Kick de mentira: nada sai pra internet
+      const lidas = [];
+      for (const p of ['persist:twitch', 'persist:kick']) {
+        session.fromPartition(p).protocol.handle('https', (req) => { lidas.push(req.url); return new Response('<title>live falsa</title>', { headers: { 'content-type': 'text/html' } }); });
+      }
+      welcome(2, { twitch: { vinculado: true, oficiais: [{ login: 'patopapao', nome: 'PatoPapao', aoVivo: true, ativo: true }] },
+        kick: { oficiais: [{ slug: 'kickzinho', nome: 'Kickzinho', aoVivo: true, ativo: false }] } });
+      await espera(300);
+      await js(`document.getElementById('lvAssistir').click(); 1`);
+      await espera(1500);
+      const janela = () => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().endsWith('assistir.html'));
+      ok(janela(), 'a janela não abriu');
+      const aj = (s) => janela().webContents.executeJavaScript(s);
+      igual(await aj(`[...document.querySelectorAll('.vaga .site')].map((s) => s.textContent.trim())`), ['🟣 Twitch 1', '🟣 Twitch 2', '🟢 Kick 1', '🟢 Kick 2'], 'vagas');
+      igual(await aj(`[...document.querySelectorAll('datalist option')].map((o) => o.value)`), ['patopapao', 'kickzinho'], 'canais na lista');
+      const vaga = (i, s) => aj(`(() => { const v = document.querySelectorAll('.vaga')[${i}]; ${s} })()`);
+      const assistir = (i, canal) => vaga(i, `v.querySelector('input').value = '${canal}'; v.querySelector('[data-v="assistir"]').click(); return v.querySelector('.erro').textContent;`);
+      igual(await assistir(0, 'a b'), 'Nome de canal da Twitch inválido.', 'nome inválido');
+      igual(await assistir(0, 'https://www.twitch.tv/patopapao?ref=x'), '', 'link colado');
+      igual(await assistir(1, 'PatoPapao'), 'Esse canal já está na outra vaga.', 'mesmo canal nas 2 vagas');
+      igual(await assistir(2, 'kickzinho'), '', 'kick');
+      await espera(1500);
+      // a Twitch abre, grava 160p e recarrega uma vez (só ela)
+      igual(lidas.sort(), ['https://kick.com/kickzinho', 'https://www.twitch.tv/patopapao', 'https://www.twitch.tv/patopapao'], 'páginas abertas');
+      const tw = require('electron').webContents.getAllWebContents().find((x) => x.getURL().includes('twitch.tv'));
+      igual(await tw.executeJavaScript(`localStorage.getItem('video-quality')`), '{"default":"160p30"}', 'Twitch em 160p');
+      ok(await vaga(0, `return v.querySelector('webview').isAudioMuted()`), 'começa mudo');
+      // fechar e abrir de novo: as lives voltam sozinhas
+      janela().close();
+      await espera(500);
+      ipcMain.emit('assistir-abrir');
+      await espera(1500);
+      igual(await aj(`[...document.querySelectorAll('webview')].map((w) => w.getAttribute('src'))`), ['https://www.twitch.tv/patopapao', 'https://kick.com/kickzinho'], 'lives de volta');
+      janela().close();
     });
 
     await teste('🎯 HUNT ▶ Ir: manda a troca do jogo, espera ele confirmar e respeita as travas', async () => {

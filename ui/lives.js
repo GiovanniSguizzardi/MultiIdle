@@ -78,6 +78,7 @@ $('lvLista').onclick = (e) => {
   const linha = e.target.closest('[data-canal]');
   if (linha) ipcRenderer.send('abrir-live', linha.dataset.canal);
 };
+$('lvAssistir').onclick = () => ipcRenderer.send('assistir-abrir');
 $('lvTodas').onclick = () => ipcRenderer.send('abrir-lives', $('lvTodas').dataset.canais.split(',').filter(Boolean));
 $('btnLives').onclick = () => {
   if (!$('lives').classList.toggle('aberto')) return;

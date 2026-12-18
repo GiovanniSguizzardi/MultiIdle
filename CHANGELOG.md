@@ -3,6 +3,21 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.9.0 — 📺 Assistindo: farme os pontos de até 2 lives da Twitch e 2 da Kick dentro do MultiIdle
+
+### ✨ Novidades
+- **Janela 📺 Assistindo**, separada das contas: 2 vagas da Twitch em cima e 2 da Kick embaixo. Até 2 lives por site é o limite em que os pontos do canal ainda entram direito.
+- Abre pelo botão **📺 Assistir aqui no MultiIdle** no painel de Lives, ou pelo ícone da bandeja.
+- Em cada vaga, escolha o canal na lista (os parceiros do PokeIdle, ao vivo e com pontos ativos primeiro) ou digite o nome. Colar o link do canal também funciona.
+- **Entre na sua conta da Twitch e da Kick uma vez**, dentro de uma vaga: o login fica salvo e vale pras duas vagas daquele site.
+- As lives começam **mudas** (🔇/🔊 em cada vaga) e voltam abertas quando o MultiIdle abre de novo.
+- Minimizar a janela, ou mandar o MultiIdle pra bandeja, deixa as lives rodando. Fechar a janela no X fecha as lives.
+- O MultiIdle não resgata baús nem troca de live sozinho: quem escolhe o canal e clica é você.
+
+### ⚡ Desempenho
+- **Sem os iframes de anúncio e de troca de cookies** da Twitch e da Kick: cada página da Twitch abria uns 35, cada um num processo à parte. Medido com 3 lives: de 50 para 16 processos e cerca de 1,5 GB de RAM a menos. O vídeo, o chat, as extensões e os pontos continuam iguais.
+- **A Twitch começa em 160p.** Os pontos entram igual e cada live baixa uns 0,1 GB por hora, em vez de uns 2,7 GB em 1080p. Se você trocar a qualidade no player, vale a sua escolha.
+
 ## v1.8.0 — 📋 Modo Painel: as 4 contas num relance, quase sem gastar o PC
 
 ### ✨ Novidades

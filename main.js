@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, powerSaveBlocker, session } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -106,6 +106,64 @@ ipcMain.on('abrir-live', (_, canal) => abrirLive(canal));
 ipcMain.on('abrir-lives', (_, canais) => {
   if (!Array.isArray(canais)) return;
   canais.slice(0, 20).forEach((c, i) => setTimeout(() => abrirLive(c), i * 400));
+});
+
+// ---- 📺 Assistindo: até 2 lives da Twitch e 2 da Kick numa janela própria, pra juntar os pontos do canal ----
+// Quem escolhe os canais e faz o login é a pessoa; o MultiIdle só deixa as lives abertas (mudas, se ela quiser) e as
+// reabre quando ele abre. Não resgata nada nem troca de live sozinho. Cada site tem o próprio perfil (persist:twitch, persist:kick).
+const kickPorConta = {};
+const SITE_LIVE = /^https:\/\/(www\.twitch\.tv|kick\.com)\/[a-z0-9_-]{2,40}$/i;
+let janelaAssistir = null;
+// Iframes que a live pode abrir: o próprio site, extensões da Twitch, captcha do login e o player de anúncio da Kick.
+// O resto são iframes de anúncio e troca de cookies (~35 numa página da Twitch), cada site num processo à parte:
+// medido, ~1 GB de RAM a mais com 3 lives. Não mexe no vídeo nem nos pontos.
+const QUADROS_LIVE = /(^|\.)(twitch\.tv|ext-twitch\.tv|arkoselabs\.com|funcaptcha\.com|kick\.com|cloudflare\.com|hcaptcha\.com|imasdk\.googleapis\.com)$/i;
+function abrirAssistir(mostrarJanela = true) {
+  if (janelaAssistir) {
+    if (mostrarJanela) { janelaAssistir.show(); janelaAssistir.focus(); }
+    return;
+  }
+  for (const p of ['persist:twitch', 'persist:kick']) {
+    session.fromPartition(p).webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (d, cb) => {
+      let host = '';
+      try { host = new URL(d.url).hostname; } catch {}
+      cb({ cancel: d.resourceType === 'subFrame' && !QUADROS_LIVE.test(host) });
+    });
+  }
+  janelaAssistir = new BrowserWindow({
+    width: 1280, height: 780, title: 'MultiIdle — 📺 Assistindo', icon: `${__dirname}/icon.png`, show: mostrarJanela, autoHideMenuBar: true,
+    // escondida ou minimizada a live continua rodando: é assim que os pontos entram com o MultiIdle na bandeja
+    webPreferences: { webviewTag: true, nodeIntegration: true, contextIsolation: false, backgroundThrottling: false },
+  });
+  const wc = janelaAssistir.webContents;
+  wc.on('will-attach-webview', (e, prefs, params) => {
+    delete prefs.preload;
+    prefs.nodeIntegration = false;
+    prefs.nodeIntegrationInSubFrames = false;
+    prefs.contextIsolation = true;
+    prefs.backgroundThrottling = false;
+    if (!SITE_LIVE.test(String(params.src))) e.preventDefault(); // só twitch.tv/<canal> e kick.com/<canal>
+  });
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  wc.on('will-navigate', (e) => e.preventDefault());
+  janelaAssistir.loadFile(path.join(__dirname, 'assistir.html'));
+  ajustes.assistir = true;
+  salvarAjustes();
+  janelaAssistir.on('closed', () => {
+    janelaAssistir = null;
+    if (!saindo) { ajustes.assistir = false; salvarAjustes(); } // fechou no X: não reabre; saindo do app: reabre na próxima
+  });
+}
+ipcMain.on('assistir-abrir', () => abrirAssistir(true));
+// os canais parceiros do PokeIdle (iguais pra todas as contas), ao vivo e com pontos ativos primeiro
+ipcMain.handle('assistir-canais', () => {
+  const lista = (blocos, chave) => {
+    const vistos = new Map();
+    for (const b of Object.values(blocos)) for (const c of b?.oficiais ?? []) if (c?.[chave]) vistos.set(String(c[chave]).toLowerCase(), c);
+    return [...vistos.values()].map((c) => ({ canal: String(c[chave]), nome: c.nome || c[chave], aoVivo: !!c.aoVivo, ativo: !!c.ativo, espectadores: Number(c.espectadores) || 0 }))
+      .sort((a, b) => b.aoVivo - a.aoVivo || b.ativo - a.ativo || b.espectadores - a.espectadores);
+  };
+  return { twitch: lista(twitchPorConta, 'login'), kick: lista(kickPorConta, 'slug') };
 });
 
 // ---- 🎯 HUNT: onde o pokémon em campo ganha mais XP (motor no hunt-motor.js, baseado no do Liang) ----
@@ -231,6 +289,10 @@ const alerta = (conta, tipo, texto) => enviar('alerta', { conta, tipo, texto, em
 app.on('web-contents-created', (_, wc) => {
   if (wc.getType() !== 'webview') return;
   const conta = Number(wc.session.storagePath?.match(/conta(\d+)/)?.[1]);
+  if (!conta) { // 📺 Assistindo (Twitch/Kick): não é conta do jogo. Links de aba nova vão pro navegador da pessoa.
+    wc.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+    return;
+  }
   // logado: só vigia depois do 'welcome' (na tela de login não chega nada mesmo)
   const info = { conta, nick: null, placar: placarNovo(), logado: false, ultimaMsg: Date.now(), ultimoReconhecido: Date.now() };
   wcPorConta[conta] = wc;
@@ -436,6 +498,7 @@ app.on('web-contents-created', (_, wc) => {
       conferirBolas();
       mandarResumo();
       setCentro(!!info.eu?.noCentro);
+      kickPorConta[conta] = info.eu?.kick ?? null; // a lista de canais da Kick (pro 📺 Assistindo)
       const tw = info.eu?.twitch ?? null;
       const assinatura = JSON.stringify(tw);
       if (assinatura !== info.twitchAssinatura) {
@@ -490,6 +553,7 @@ function setIniciarComWindows(ligar) {
 function montarMenuBandeja() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir MultiIdle', click: mostrar },
+    { label: '📺 Assistindo (lives da Twitch e Kick)', click: () => abrirAssistir(true) },
     { label: `Procurar atualização (v${app.getVersion()})`, click: () => checarUpdate(true) },
     { type: 'separator' },
     { label: 'Impedir o PC de dormir', type: 'checkbox', checked: ajustes.semDormir,
@@ -533,6 +597,7 @@ app.whenReady().then(() => {
   for (const ev of ['hide', 'show', 'minimize', 'restore']) win.on(ev, visibilidade);
   win.webContents.once('did-finish-load', visibilidade); // aberto direto na bandeja: avisa logo que está escondido
   aplicarSemDormir();
+  if (ajustes.assistir) abrirAssistir(false); // tinha lives abertas quando o MultiIdle fechou: volta a assistir, em segundo plano
   iniciarUpdates();
   setInterval(medirDesempenho, 5000);
 
