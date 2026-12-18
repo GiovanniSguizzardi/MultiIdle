@@ -3,6 +3,12 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.9.1 — 📺 Lives na bandeja
+
+### ✨ Novidades
+- **O X da janela 📺 Assistindo agora manda as lives pra bandeja**, igual à janela principal. Elas continuam rodando e os pontos continuam entrando. Para ver a janela de novo, use o ícone da bandeja → 📺 Assistindo.
+- **Botão ⏹ Fechar as lives** no topo da janela: fecha e para tudo. As lives não voltam sozinhas quando o MultiIdle abrir de novo.
+
 ## v1.9.0 — 📺 Assistindo: farme os pontos de até 2 lives da Twitch e 2 da Kick dentro do MultiIdle
 
 ### ✨ Novidades

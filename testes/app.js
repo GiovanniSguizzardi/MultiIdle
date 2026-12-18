@@ -196,13 +196,19 @@ function iniciar() {
       const tw = require('electron').webContents.getAllWebContents().find((x) => x.getURL().includes('twitch.tv'));
       igual(await tw.executeJavaScript(`localStorage.getItem('video-quality')`), '{"default":"160p30"}', 'Twitch em 160p');
       ok(await vaga(0, `return v.querySelector('webview').isAudioMuted()`), 'começa mudo');
-      // fechar e abrir de novo: as lives voltam sozinhas
+      // X só esconde: a janela e as lives continuam lá
       janela().close();
       await espera(500);
+      ok(janela() && !janela().isVisible(), 'o X deveria esconder, não fechar');
+      igual(await aj(`document.querySelectorAll('webview').length`), 2, 'lives rodando escondidas');
+      // ⏹ Fechar as lives fecha de vez; abrir de novo: as lives voltam sozinhas
+      await aj(`document.getElementById('fecharTudo').click(); 1`);
+      await espera(800);
+      ok(!janela(), '⏹ Fechar as lives não fechou');
       ipcMain.emit('assistir-abrir');
       await espera(1500);
       igual(await aj(`[...document.querySelectorAll('webview')].map((w) => w.getAttribute('src'))`), ['https://www.twitch.tv/patopapao', 'https://kick.com/kickzinho'], 'lives de volta');
-      janela().close();
+      await aj(`document.getElementById('fecharTudo').click(); 1`);
     });
 
     await teste('🎯 HUNT ▶ Ir: manda a troca do jogo, espera ele confirmar e respeita as travas', async () => {

@@ -149,12 +149,19 @@ function abrirAssistir(mostrarJanela = true) {
   janelaAssistir.loadFile(path.join(__dirname, 'assistir.html'));
   ajustes.assistir = true;
   salvarAjustes();
+  // X manda pra bandeja, igual à janela principal: as lives continuam e os pontos entram. Parar é no ⏹ Fechar as lives.
+  janelaAssistir.on('close', (e) => {
+    if (saindo || janelaAssistir.fecharDeVez) return;
+    e.preventDefault();
+    janelaAssistir.hide();
+  });
   janelaAssistir.on('closed', () => {
     janelaAssistir = null;
-    if (!saindo) { ajustes.assistir = false; salvarAjustes(); } // fechou no X: não reabre; saindo do app: reabre na próxima
+    if (!saindo) { ajustes.assistir = false; salvarAjustes(); } // ⏹ Fechar as lives: não reabre; saindo do app: reabre na próxima
   });
 }
 ipcMain.on('assistir-abrir', () => abrirAssistir(true));
+ipcMain.on('assistir-fechar', () => { if (janelaAssistir) { janelaAssistir.fecharDeVez = true; janelaAssistir.close(); } });
 // os canais parceiros do PokeIdle (iguais pra todas as contas), ao vivo e com pontos ativos primeiro
 ipcMain.handle('assistir-canais', () => {
   const lista = (blocos, chave) => {

@@ -117,5 +117,6 @@ async function pintarCanais() {
   }
 }
 $('atualizar').onclick = pintarCanais;
+$('fecharTudo').onclick = () => ipcRenderer.send('assistir-fechar');
 pintarCanais();
 setInterval(pintarCanais, 60000);
