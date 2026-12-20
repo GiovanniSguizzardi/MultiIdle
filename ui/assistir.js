@@ -7,23 +7,27 @@ const SITES = {
   twitch: { nome: 'Twitch', icone: '🟣', url: (c) => `https://www.twitch.tv/${c}`, valido: /^[a-z0-9_]{2,30}$/i },
   kick: { nome: 'Kick', icone: '🟢', url: (c) => `https://kick.com/${c}`, valido: /^[a-z0-9_-]{2,40}$/i },
 };
-const VAGAS = [['twitch', 1], ['twitch', 2], ['kick', 1], ['kick', 2]];
+// as 4 vagas e o site em que cada uma começa; o seletor da vaga troca (fica em salvo[id].site)
+const VAGAS = { twitch1: 'twitch', twitch2: 'twitch', kick1: 'kick', kick2: 'kick' };
+const MAX_POR_SITE = 2; // com mais que isso os pontos param de entrar direito
 const salvo = (() => { try { return JSON.parse(localStorage.getItem('assistir') ?? '{}'); } catch { return {}; } })();
 const salvar = () => { try { localStorage.setItem('assistir', JSON.stringify(salvo)); } catch {} };
 // sem o "Electron/…" no user agent: no login, Twitch e Kick estranham navegador que não conhecem
 const UA = navigator.userAgent.replace(/ (Electron|multi-idle-by-gibas|MultiIdle)\/\S+/g, '');
 // aceita o nome do canal ou o link colado (twitch.tv/canal, kick.com/canal)
+const siteDoLink = (v) => (/^\s*(https?:\/\/)?(www\.)?twitch\.tv\//i.test(v) ? 'twitch' : /^\s*(https?:\/\/)?(www\.)?kick\.com\//i.test(v) ? 'kick' : null);
 const limparCanal = (v) => String(v ?? '').trim().replace(/^(https?:\/\/)?(www\.)?(twitch\.tv|kick\.com)\//i, '').split(/[/?#\s]/)[0];
 
-for (const [site, n] of VAGAS) {
-  const id = site + n;
-  const s = SITES[site];
+for (const [id, siteInicial] of Object.entries(VAGAS)) {
+  let site = SITES[salvo[id]?.site] ? salvo[id].site : siteInicial;
   const vaga = document.createElement('div');
   vaga.className = 'vaga madeira';
   vaga.innerHTML = `
     <div class="bar">
-      <span class="contorno site">${s.icone} ${s.nome} ${n}</span>
-      <input list="lista-${site}" placeholder="canal: escolha da lista ou digite" spellcheck="false">
+      <select class="site" aria-label="Site desta vaga" title="Twitch ou Kick nesta vaga (até 2 de cada). Trocar fecha a live que estiver aberta nela.">
+        ${Object.entries(SITES).map(([k, s]) => `<option value="${k}">${s.icone} ${s.nome}</option>`).join('')}
+      </select>
+      <input placeholder="canal: escolha da lista ou digite" spellcheck="false">
       <button data-v="assistir">▶ Assistir</button>
       <button data-v="som" title="Som desta live"></button>
       <button data-v="parar" title="Fechar esta live">⏹</button>
@@ -31,6 +35,7 @@ for (const [site, n] of VAGAS) {
     </div>
     <div class="tela vao"></div>`;
   $('vagas').append(vaga);
+  const seletor = vaga.querySelector('select');
   const input = vaga.querySelector('input');
   const tela = vaga.querySelector('.tela');
   const erro = vaga.querySelector('.erro');
@@ -39,17 +44,24 @@ for (const [site, n] of VAGAS) {
 
   const comSom = () => salvo[id]?.som === true; // começa mudo
   const pintarSom = () => { botaoSom.textContent = comSom() ? '🔊' : '🔇'; botaoSom.disabled = !wv; };
+  const usarSite = (novo) => { site = novo; seletor.value = novo; input.setAttribute('list', `lista-${novo}`); };
+  usarSite(site);
   const vazia = () => {
-    tela.innerHTML = `<div class="vazia">Escolha um canal acima e clique em ▶ Assistir.<br>Primeira vez? Depois que a live abrir, entre na sua conta da ${s.nome} nela: o login fica salvo pras 2 vagas da ${s.nome}.</div>`;
+    const { nome } = SITES[site];
+    tela.innerHTML = `<div class="vazia">Escolha um canal acima e clique em ▶ Assistir.<br>Primeira vez? Depois que a live abrir, entre na sua conta da ${nome} nela: o login fica salvo pra todas as vagas da ${nome}.</div>`;
   };
 
   function assistir(valor) {
     const canal = limparCanal(valor);
+    const novo = siteDoLink(valor) ?? site; // link colado do outro site: a vaga troca sozinha
+    const s = SITES[novo];
     erro.textContent = '';
     if (!s.valido.test(canal)) return (erro.textContent = `Nome de canal da ${s.nome} inválido.`);
-    const outra = site + (n === 1 ? 2 : 1);
-    if (salvo[outra]?.canal?.toLowerCase() === canal.toLowerCase()) return (erro.textContent = 'Esse canal já está na outra vaga.');
-    salvo[id] = { canal, som: comSom() };
+    const outras = Object.keys(VAGAS).filter((o) => o !== id && salvo[o]?.canal && (salvo[o].site ?? VAGAS[o]) === novo);
+    if (outras.some((o) => salvo[o].canal.toLowerCase() === canal.toLowerCase())) return (erro.textContent = 'Esse canal já está em outra vaga.');
+    if (outras.length >= MAX_POR_SITE) return (erro.textContent = `Já tem ${MAX_POR_SITE} lives da ${s.nome} abertas: com mais que isso os pontos param de entrar direito.`);
+    usarSite(novo);
+    salvo[id] = { site, canal, som: comSom() };
     salvar();
     input.value = canal;
     tela.innerHTML = '';
@@ -60,7 +72,7 @@ for (const [site, n] of VAGAS) {
     wv.addEventListener('dom-ready', () => {
       wv?.setAudioMuted(!comSom());
       // Twitch: começa em 160p; se a pessoa trocar no player, vale a escolha dela. Os pontos entram igual, e cada
-      // live baixa ~0,1 GB por hora em vez de ~2,7 GB em 1080p (bitrates típicos). As 2 vagas dividem o mesmo
+      // live baixa ~0,1 GB por hora em vez de ~2,7 GB em 1080p (bitrates típicos). As vagas da Twitch dividem o mesmo
       // localStorage: recarrega toda página que abriu antes da qualidade ser gravada (mi-160p = quando gravou).
       if (site === 'twitch') wv?.executeJavaScript(`(() => {
         if (!localStorage.getItem('video-quality')) {
@@ -76,7 +88,7 @@ for (const [site, n] of VAGAS) {
   function parar() {
     wv?.remove();
     wv = null;
-    delete salvo[id];
+    salvo[id] = { site }; // a vaga lembra o site escolhido
     salvar();
     input.value = '';
     erro.textContent = '';
@@ -95,6 +107,7 @@ for (const [site, n] of VAGAS) {
       pintarSom();
     }
   };
+  seletor.onchange = () => { usarSite(seletor.value); parar(); };
   input.onkeydown = (e) => { if (e.key === 'Enter') assistir(input.value); };
 
   if (salvo[id]?.canal) assistir(salvo[id].canal); // volta a assistir o que estava aberto

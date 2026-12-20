@@ -3,6 +3,13 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.9.2 — 📺 Escolha Twitch ou Kick em cada vaga
+
+### ✨ Novidades
+- **Cada vaga da janela 📺 Assistindo agora tem um seletor Twitch/Kick**, e lembra a sua escolha. O limite continua em 2 lives por site: com mais que isso os pontos param de entrar direito, então a terceira é recusada com um aviso.
+- Colar o link de um canal já troca a vaga pro site certo.
+- Trocar o site de uma vaga fecha a live que estava aberta nela. As lives que você já tinha continuam nas mesmas vagas.
+
 ## v1.9.1 — 📺 Lives na bandeja
 
 ### ✨ Novidades
