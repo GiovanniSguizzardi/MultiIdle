@@ -1,4 +1,4 @@
-// 📺 Assistindo (assistir.html): até 2 lives da Twitch e 2 da Kick, pra juntar os pontos do canal e resgatar as horas de
+// 📺 Assistindo (assistir.html): até 4 lives, da Twitch ou da Kick, pra juntar os pontos do canal e resgatar as horas de
 // bônus do PokeIdle. Quem escolhe o canal e faz o login é a pessoa; aqui as lives só ficam abertas e voltam quando o app abre.
 const { ipcRenderer } = require('electron');
 const $ = (id) => document.getElementById(id);
@@ -9,7 +9,14 @@ const SITES = {
 };
 // as 4 vagas e o site em que cada uma começa; o seletor da vaga troca (fica em salvo[id].site)
 const VAGAS = { twitch1: 'twitch', twitch2: 'twitch', kick1: 'kick', kick2: 'kick' };
-const MAX_POR_SITE = 2; // com mais que isso os pontos param de entrar direito
+// ⛶ Tela cheia, pedida de dentro da página da live (assim o Esc sai). Na Twitch vai o player. A Kick sai da tela cheia
+// sozinha se ela for pedida no player: vai a página inteira, e o CSS_KICK põe o player por cima de tudo.
+// Se os sites mudarem essas classes, a página inteira fica em tela cheia.
+const TELA_CHEIA = `(document.querySelector('.video-player') ?? document.documentElement).requestFullscreen()`;
+const CSS_KICK = `
+  html:fullscreen [class*="group/frame"]:has(#video-player) { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+    max-width: none !important; max-height: none !important; z-index: 2147483647 !important; background: #000 !important; }
+  html:fullscreen #video-player { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; }`;
 const salvo = (() => { try { return JSON.parse(localStorage.getItem('assistir') ?? '{}'); } catch { return {}; } })();
 const salvar = () => { try { localStorage.setItem('assistir', JSON.stringify(salvo)); } catch {} };
 // sem o "Electron/…" no user agent: no login, Twitch e Kick estranham navegador que não conhecem
@@ -30,6 +37,7 @@ for (const [id, siteInicial] of Object.entries(VAGAS)) {
       <input placeholder="canal: escolha da lista ou digite" spellcheck="false">
       <button data-v="assistir">▶ Assistir</button>
       <button data-v="som" title="Som desta live"></button>
+      <button data-v="cheia" title="Tela cheia (Esc para sair)" aria-label="Tela cheia">⛶</button>
       <button data-v="parar" title="Fechar esta live">⏹</button>
       <div class="erro"></div>
     </div>
@@ -40,10 +48,11 @@ for (const [id, siteInicial] of Object.entries(VAGAS)) {
   const tela = vaga.querySelector('.tela');
   const erro = vaga.querySelector('.erro');
   const botaoSom = vaga.querySelector('[data-v="som"]');
+  const botaoCheia = vaga.querySelector('[data-v="cheia"]');
   let wv = null;
 
   const comSom = () => salvo[id]?.som === true; // começa mudo
-  const pintarSom = () => { botaoSom.textContent = comSom() ? '🔊' : '🔇'; botaoSom.disabled = !wv; };
+  const pintarBotoes = () => { botaoSom.textContent = comSom() ? '🔊' : '🔇'; botaoSom.disabled = botaoCheia.disabled = !wv; };
   const usarSite = (novo) => { site = novo; seletor.value = novo; input.setAttribute('list', `lista-${novo}`); };
   usarSite(site);
   const vazia = () => {
@@ -59,7 +68,6 @@ for (const [id, siteInicial] of Object.entries(VAGAS)) {
     if (!s.valido.test(canal)) return (erro.textContent = `Nome de canal da ${s.nome} inválido.`);
     const outras = Object.keys(VAGAS).filter((o) => o !== id && salvo[o]?.canal && (salvo[o].site ?? VAGAS[o]) === novo);
     if (outras.some((o) => salvo[o].canal.toLowerCase() === canal.toLowerCase())) return (erro.textContent = 'Esse canal já está em outra vaga.');
-    if (outras.length >= MAX_POR_SITE) return (erro.textContent = `Já tem ${MAX_POR_SITE} lives da ${s.nome} abertas: com mais que isso os pontos param de entrar direito.`);
     usarSite(novo);
     salvo[id] = { site, canal, som: comSom() };
     salvar();
@@ -71,6 +79,7 @@ for (const [id, siteInicial] of Object.entries(VAGAS)) {
     wv.setAttribute('src', s.url(canal));
     wv.addEventListener('dom-ready', () => {
       wv?.setAudioMuted(!comSom());
+      if (site === 'kick') wv?.insertCSS(CSS_KICK).catch(() => {});
       // Twitch: começa em 160p; se a pessoa trocar no player, vale a escolha dela. Os pontos entram igual, e cada
       // live baixa ~0,1 GB por hora em vez de ~2,7 GB em 1080p (bitrates típicos). As vagas da Twitch dividem o mesmo
       // localStorage: recarrega toda página que abriu antes da qualidade ser gravada (mi-160p = quando gravou).
@@ -83,7 +92,7 @@ for (const [id, siteInicial] of Object.entries(VAGAS)) {
       })()`).then((recarregar) => { if (recarregar) wv?.reload(); }).catch(() => {});
     });
     tela.append(wv);
-    pintarSom();
+    pintarBotoes();
   }
   function parar() {
     wv?.remove();
@@ -93,25 +102,26 @@ for (const [id, siteInicial] of Object.entries(VAGAS)) {
     input.value = '';
     erro.textContent = '';
     vazia();
-    pintarSom();
+    pintarBotoes();
   }
 
   vaga.querySelector('.bar').onclick = (e) => {
     const v = e.target.dataset.v;
     if (v === 'assistir') assistir(input.value);
     if (v === 'parar') parar();
+    if (v === 'cheia') wv?.executeJavaScript(TELA_CHEIA, true).catch(() => { erro.textContent = 'A live não deixou abrir em tela cheia. Espere ela carregar e tente de novo.'; });
     if (v === 'som' && wv) {
       salvo[id].som = !comSom();
       salvar();
       wv.setAudioMuted(!comSom());
-      pintarSom();
+      pintarBotoes();
     }
   };
   seletor.onchange = () => { usarSite(seletor.value); parar(); };
   input.onkeydown = (e) => { if (e.key === 'Enter') assistir(input.value); };
 
   if (salvo[id]?.canal) assistir(salvo[id].canal); // volta a assistir o que estava aberto
-  else { vazia(); pintarSom(); }
+  else { vazia(); pintarBotoes(); }
 }
 
 // os canais parceiros do PokeIdle (vêm das contas logadas), ao vivo e com pontos ativos primeiro

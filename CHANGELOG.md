@@ -3,6 +3,12 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.9.3 — 📺 Tela cheia e até 4 lives do mesmo site
+
+### ✨ Novidades
+- **Botão ⛶ Tela cheia em cada vaga** da janela 📺 Assistindo. O Esc volta pra janela. A Twitch começa em 160p pra gastar pouco: pra assistir em tela cheia, aumente a qualidade no player.
+- **Sem limite por site:** dá pra abrir 3 ou 4 lives da Twitch, ou da Kick. Com mais de 2 do mesmo site os pontos podem não entrar direito; o aviso fica no topo da janela.
+
 ## v1.9.2 — 📺 Escolha Twitch ou Kick em cada vaga
 
 ### ✨ Novidades

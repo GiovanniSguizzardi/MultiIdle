@@ -168,7 +168,7 @@ function iniciar() {
       await js(`document.getElementById('btnPainel').click(); 1`);
     });
 
-    await teste('📺 Assistindo: 4 vagas com seletor Twitch/Kick, até 2 de cada, canais do jogo na lista, volta aberto', async () => {
+    await teste('📺 Assistindo: 4 vagas com seletor Twitch/Kick, tela cheia, canais do jogo na lista, volta aberto', async () => {
       // Twitch e Kick de mentira: nada sai pra internet
       const lidas = [];
       for (const p of ['persist:twitch', 'persist:kick']) {
@@ -197,16 +197,25 @@ function iniciar() {
       const tw = require('electron').webContents.getAllWebContents().find((x) => x.getURL().includes('twitch.tv'));
       igual(await tw.executeJavaScript(`localStorage.getItem('video-quality')`), '{"default":"160p30"}', 'Twitch em 160p');
       ok(await vaga(0, `return v.querySelector('webview').isAudioMuted()`), 'começa mudo');
-      // seletor: a vaga 4 vira Twitch; a 3ª live da Twitch é recusada; link da Kick colado troca a vaga 2 pra Kick
+      // seletor: a vaga 4 vira Twitch; a 3ª live da Twitch abre (sem limite por site); link da Kick colado troca a vaga 2 pra Kick
       const trocar = (i, site) => vaga(i, `const s = v.querySelector('select'); s.value = '${site}'; s.dispatchEvent(new Event('change'));`);
       await trocar(3, 'twitch');
       igual(await assistir(3, 'outro_canal'), '', 'vaga trocada pra Twitch');
-      ok(/Já tem 2 lives da Twitch/.test(await assistir(1, 'terceiro')), 'a 3ª live da Twitch deveria ser recusada');
+      igual(await assistir(1, 'terceiro'), '', '3ª live da Twitch');
+      igual(await aj(`document.querySelectorAll('webview[partition="persist:twitch"]').length`), 3, 'lives da Twitch abertas');
       igual(await assistir(1, 'https://kick.com/segundo'), '', 'link da Kick numa vaga da Twitch');
       igual(await sites(), ['twitch', 'kick', 'kick', 'twitch'], 'sites depois da troca');
       // trocar o site de uma vaga com live aberta fecha a live
       await trocar(2, 'twitch');
       igual(await vaga(2, `return v.querySelectorAll('webview').length`), 0, 'live da vaga trocada');
+      // ⛶ da vaga põe a live em tela cheia (tw = a live da vaga 1)
+      const ate = async (f, msg) => { for (let i = 0; i < 50; i++) { if (await f()) return; await espera(100); } throw new Error(msg); };
+      await vaga(0, `v.querySelector('[data-v="cheia"]').click()`);
+      await ate(() => janela().isFullScreen(), '⛶ não abriu a tela cheia');
+      ok(await tw.executeJavaScript('!!document.fullscreenElement'), 'a tela cheia não é da live');
+      await tw.executeJavaScript('document.exitFullscreen()');
+      await ate(() => !janela().isFullScreen(), 'não saiu da tela cheia');
+      ok(await vaga(2, `return v.querySelector('[data-v="cheia"]').disabled`), '⛶ ligado numa vaga sem live');
       // X só esconde: a janela e as lives continuam lá
       janela().close();
       await espera(500);
