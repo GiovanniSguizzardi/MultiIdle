@@ -48,6 +48,12 @@
       "shortcutName": "MultiIdle",
       "artifactName": "MultiIdle-Setup-${version}.exe"
     },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Game",
+      "artifactName": "MultiIdle-${version}.AppImage"
+    },
     "publish": [
       {
         "provider": "github",

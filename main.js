@@ -603,7 +603,9 @@ function aplicarSemDormir() {
 }
 // aberto pelo Windows (Iniciar com o Windows): começa escondido na bandeja
 const ABRIR_NA_BANDEJA = process.argv.includes('--bandeja');
-const iniciaComWindows = () => app.isPackaged && app.getLoginItemSettings({ args: ['--bandeja'] }).openAtLogin;
+// o Electron só sabe fazer isso no Windows (e no Mac); no Linux o item fica desligado
+const PODE_INICIAR = app.isPackaged && process.platform === 'win32';
+const iniciaComWindows = () => PODE_INICIAR && app.getLoginItemSettings({ args: ['--bandeja'] }).openAtLogin;
 function setIniciarComWindows(ligar) {
   app.setLoginItemSettings({ openAtLogin: ligar, args: ['--bandeja'] });
 }
@@ -615,8 +617,8 @@ function montarMenuBandeja() {
     { type: 'separator' },
     { label: 'Impedir o PC de dormir', type: 'checkbox', checked: ajustes.semDormir,
       click: (i) => { ajustes.semDormir = i.checked; salvarAjustes(); aplicarSemDormir(); } },
-    { label: app.isPackaged ? 'Iniciar com o Windows (na bandeja)' : 'Iniciar com o Windows (só no app instalado)',
-      type: 'checkbox', checked: !!iniciaComWindows(), enabled: app.isPackaged,
+    { label: process.platform !== 'win32' ? 'Iniciar com o Windows (só no Windows)' : app.isPackaged ? 'Iniciar com o Windows (na bandeja)' : 'Iniciar com o Windows (só no app instalado)',
+      type: 'checkbox', checked: !!iniciaComWindows(), enabled: PODE_INICIAR,
       click: (i) => { setIniciarComWindows(i.checked); montarMenuBandeja(); } },
     { type: 'separator' },
     { label: 'Sair (para o AFK)', click: () => { saindo = true; app.quit(); } },

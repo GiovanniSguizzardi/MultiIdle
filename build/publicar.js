@@ -1,4 +1,4 @@
-// npm run release: gera o instalador, publica no GitHub Releases e preenche título + descrição com a seção
+// npm run release: gera o instalador (no Windows o .exe; no Linux o AppImage), publica no GitHub Releases e preenche título + descrição com a seção
 // da versão no CHANGELOG.md. Sem a seção, para antes de gerar qualquer coisa.
 const { build } = require('electron-builder');
 const pkg = require('../package.json');
@@ -22,7 +22,8 @@ async function principal() {
   const notas = lerNotas(pkg.version);
   if (!process.env.GH_TOKEN) throw new Error('Falta a variável GH_TOKEN (veja o topo do Publicar-Atualizacao.bat).');
   console.log(`Publicando ${notas.nome}`);
-  await build({ win: ['nsis'], publish: 'always' });
+  // o Release é um só: o GitHub roda o Windows primeiro e o Linux depois sobe o AppImage no mesmo Release
+  await build({ ...(process.platform === 'linux' ? { linux: ['AppImage'] } : { win: ['nsis'] }), publish: 'always' });
   await preencherRelease(`v${pkg.version}`, notas);
   console.log(`Release v${pkg.version} publicado com título e descrição: https://github.com/${REPO}/releases/tag/v${pkg.version}`);
 }

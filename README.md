@@ -13,6 +13,14 @@ Projeto de fã, sem ligação oficial com o PokeIdle.
 2. Abra o instalador. O Windows pode mostrar **"O Windows protegeu o computador"**, porque o app não tem assinatura digital paga. Clique em **Mais informações → Executar assim mesmo**.
 3. Entre com uma conta em cada painel. Os logins ficam salvos.
 
+### No Linux
+1. Baixe o `MultiIdle-x.y.z.AppImage` mais recente em [Releases](https://github.com/GiovanniSguizzardi/MultiIdle/releases/latest).
+2. Marque como executável e abra: `chmod +x MultiIdle-*.AppImage` e depois `./MultiIdle-*.AppImage` (ou clique duas vezes, depois de marcar "Permitir executar como programa" nas propriedades do arquivo).
+3. Se aparecer **"AppImages require FUSE to run"**, instale a FUSE 2: `sudo apt install libfuse2t64` no Ubuntu 24.04 ou mais novo, `sudo apt install libfuse2` no 22.04. Sem instalar nada, dá pra abrir com `./MultiIdle-*.AppImage --appimage-extract-and-run`.
+4. Se ele fechar sozinho com um erro de **"SUID sandbox"** (acontece no Ubuntu 24.04 ou mais novo), abra com `./MultiIdle-*.AppImage --no-sandbox`. Isso desliga uma proteção do Chromium: as páginas abertas no app (o jogo, a Twitch e a Kick) ficam menos isoladas do resto do sistema.
+
+No Linux, o ícone da bandeja depende da área de trabalho: no GNOME (padrão do Ubuntu) precisa da extensão AppIndicator; no KDE funciona direto. "Iniciar com o Windows" não existe no Linux. Para voltar à janela escondida sem a bandeja, abra o MultiIdle de novo.
+
 ## Atualizações
 O MultiIdle procura versão nova sozinho (ao abrir e a cada 3 horas) e baixa em segundo plano. Quando terminar, aparece um botão dourado **"🔄 Atualizar para vX"** no topo. As contas voltam logadas depois da atualização.
 

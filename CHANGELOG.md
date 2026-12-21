@@ -3,6 +3,14 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.11.0 — 🐧 MultiIdle no Linux
+
+### ✨ Novidades
+- **Agora tem versão pra Linux:** o `MultiIdle-x.y.z.AppImage`, publicado junto com o instalador do Windows. É um arquivo só: marque como executável e abra. Os passos, e o que fazer se ele pedir a FUSE, estão no README.
+- **A atualização automática funciona no Linux também**, igual à do Windows.
+- As contas chegam no PC com Linux pelo **🔁 Migrar**.
+- "Iniciar com o Windows" aparece desligado no Linux, que não tem esse recurso.
+
 ## v1.10.0 — 🔁 Migrar: leve as 4 contas pra outro PC com um código
 
 ### ✨ Novidades
