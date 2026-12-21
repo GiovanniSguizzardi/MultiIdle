@@ -13,6 +13,7 @@ const APP_ID = 'com.gibas.multiidle'; // o mesmo do instalador (package.json > b
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 const { eventoParaAlerta, placarNovo, contar } = require('./alertas');
 const { criarMesclador, resumir } = require('./estado');
+const { empacotar, desempacotar, resumo, CHAVES_JOGO } = require('./migrar');
 const { decidirRetry } = require('./retry');
 const { avaliar, ofertaDoChat, ofertasDoResumo, textoDaOferta } = require('./precos');
 const { GAME_URL, GAME_HOST, IDS, LS, LIMITES, protocoloMudou } = require('./protocolo');
@@ -276,6 +277,55 @@ function atalhoFoco(e, input) {
 // O Chromium já mede isso sozinho; ler a tabela custa menos de 1 ms. Só lê com a janela aberta na tela
 // (minimizado ou na bandeja não faz nada).
 const wcPorConta = {};
+
+// 🔁 Migrar (migrar.js). Exportar lê a sessão de cada conta direto da página do jogo. Importar só grava se todas
+// as contas do código estiverem com o jogo aberto neste PC (tudo ou nada); depois o index.html recarrega tudo.
+// conta no meio de um recarregamento pode nunca responder: 3 s e ela conta como fora do jogo
+const lerConta = (wc, js) => Promise.race([wc.executeJavaScript(js).catch(() => null), new Promise((r) => setTimeout(r, 3000, null))]);
+const noJogo = (js) => `location.host === ${JSON.stringify(GAME_HOST)} ? (${js}) : null`;
+ipcMain.handle('migrar-exportar', async (_, { senha, appLs }) => {
+  try {
+    const contas = {};
+    for (const [conta, wc] of Object.entries(wcPorConta)) {
+      if (wc.isDestroyed()) continue;
+      const ls = JSON.parse((await lerConta(wc, noJogo(`JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => ${CHAVES_JOGO}.test(k))))`))) ?? 'null');
+      if (ls?.sessao) contas[conta] = ls;
+    }
+    if (!Object.keys(contas).length) return { erro: 'Nenhuma conta está logada no jogo pra levar.' };
+    const dados = { v: 1, criado: new Date().toISOString(), versao: app.getVersion(), contas, app: appLs ?? {}, ajustes: { semDormir: ajustes.semDormir } };
+    return { codigo: await empacotar(dados, senha), ...resumo(dados) };
+  } catch (e) { return { erro: e.message }; }
+});
+ipcMain.handle('migrar-conferir', async (_, { codigo, senha }) => {
+  try { return resumo(await desempacotar(codigo, senha)); } catch (e) { return { erro: e.message }; }
+});
+ipcMain.handle('migrar-importar', async (_, { codigo, senha }) => {
+  try {
+    const dados = await desempacotar(codigo, senha);
+    const alvos = Object.keys(dados.contas ?? {}).map(Number).filter((c) => c >= 1 && c <= 4);
+    for (const c of alvos) {
+      const wc = wcPorConta[c];
+      if (!wc || wc.isDestroyed() || !(await lerConta(wc, noJogo('true')))) return { erro: `A conta ${c} ainda não abriu o jogo neste PC. Espere ela carregar e tente de novo.` };
+    }
+    for (const c of alvos) {
+      const ls = Object.fromEntries(Object.entries(dados.contas[c]).filter(([k, v]) => CHAVES_JOGO.test(k) && typeof v === 'string'));
+      await wcPorConta[c].executeJavaScript(noJogo(`(() => {
+        for (const k of Object.keys(localStorage)) if (${CHAVES_JOGO}.test(k)) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(${JSON.stringify(ls)})) localStorage.setItem(k, v);
+        return true;
+      })()`));
+    }
+    if (typeof dados.ajustes?.semDormir === 'boolean') {
+      ajustes.semDormir = dados.ajustes.semDormir;
+      salvarAjustes();
+      aplicarSemDormir();
+      if (tray) montarMenuBandeja();
+    }
+    return { ok: true, contas: alvos, app: dados.app ?? {} };
+  } catch (e) { return { erro: e.message }; }
+});
+// o index.html já gravou as configurações: a janela das lives relê as dela
+ipcMain.on('migrar-pronto', () => janelaAssistir?.webContents.reload());
 const NUCLEOS = require('os').cpus().length;
 function medirDesempenho() {
   if (!win?.isVisible() || win.isMinimized()) return;

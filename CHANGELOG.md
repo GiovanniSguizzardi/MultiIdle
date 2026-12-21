@@ -3,6 +3,14 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.10.0 — 🔁 Migrar: leve as 4 contas pra outro PC com um código
+
+### ✨ Novidades
+- **Botão 🔁 Migrar no topo.** No PC antigo, crie uma senha e gere um código. No PC novo, cole o código, digite a senha, confira as contas que vêm nele e importe.
+- O código leva as contas logadas no jogo e as configurações do MultiIdle: alertas, regras de preço, layout, FPS, zoom e as lives escolhidas. Os logins da Twitch e da Kick não vão junto: entre de novo neles no PC novo.
+- **O código sai criptografado com a sua senha.** Sem a senha ele não abre, e se alguém alterar o código ele é recusado. Mesmo assim, código + senha dão acesso às suas contas: mande só pra você mesmo e importe logo depois de gerar.
+- Uma conta só fica num PC por vez: quando o PC novo entra, o antigo mostra "sessão tomada" e fica pausado.
+
 ## v1.9.3 — 📺 Tela cheia e até 4 lives do mesmo site
 
 ### ✨ Novidades

@@ -18,6 +18,16 @@
   /* 📺 Lives parceiras: o painel e as linhas copiam o visual da tela da Twitch do próprio PokeIdle (estilo.css dele) */
   #lives { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 500px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #lives.aberto { display: block; }
+  #migrar { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 480px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
+  #migrar.aberto { display: block; }
+  #migrar h3 { margin: 14px 0 6px; font-size: 13px; } #migrar h3:first-child { margin-top: 0; }
+  #migrar p { margin: 6px 0; }
+  #migrar .linha { display: flex; gap: 6px; }
+  #migrar input, #migrar textarea { flex: 1; min-width: 0; box-sizing: border-box; background: var(--vao); color: var(--sobre-mad); border: 0; border-radius: 6px; padding: 6px 8px;
+    box-shadow: inset 0 0 0 2px var(--mad-linha); font: 12px Tahoma, sans-serif; }
+  #migrar textarea { width: 100%; height: 64px; resize: vertical; margin: 6px 0; font-family: Consolas, monospace; font-size: 11px; word-break: break-all; }
+  #migrar .msg { font-weight: 700; font-size: 12px; } #migrar .msg.erro { color: #ffb3b3; } #migrar .msg:empty { display: none; }
+  #migrar .alerta { padding: 8px 10px; border-radius: 6px; border: 1px dashed var(--mad-linha); font-size: 11.5px; }
   #lives h3 { margin: 0 0 8px; font-size: 13px; }
   #lives p { margin: 10px 0 0; }
   #lvTodas, #lvAssistir { width: 100%; margin-bottom: 8px; }
@@ -229,6 +239,7 @@
   <button id="btnFps" title="Quadros por segundo da cena de cada conta. Menos = menos CPU/GPU (o farm é no servidor, não muda nada no jogo). Contas escondidas ou com a janela minimizada já caem pra 1 fps sozinhas."></button>
   <button id="ecoTodas" title="Liga/desliga o Modo Economia do jogo em todas as contas (para de desenhar a cena; o farm continua)">🍃 Eco: todas</button>
   <span id="ultimo" class="vao"></span>
+  <button id="btnMigrar" title="Levar as 4 contas e as configurações do MultiIdle pra outro PC, com um código">🔁 Migrar</button>
   <button id="btnLives" title="Lives parceiras do PokeIdle na Twitch (resgate horas de bônus com os pontos do canal)">📺 Lives<i class="tw-ponto oculto" id="livesPonto"></i></button>
   <button id="btnPrecos" title="Aviso de preço bom no Mercado">💸 Preços</button>
   <div id="lives" class="madeira">
@@ -239,6 +250,23 @@
     <button id="lvTodas" class="oculto" title="Abre cada live ao vivo numa aba do seu navegador">▶ Abrir todas as lives ao vivo</button>
     <div id="lvLista"></div>
     <p class="sub">Clique numa live pra abrir no seu navegador. Assista na página do canal (com o vídeo rodando) pra ganhar pontos e resgate lá as horas de bônus (XP, Captura, Lure) nas lives com <b>Pontos ativos</b>. O bônus vale pra conta do jogo vinculada à sua Twitch no próprio PokeIdle.</p>
+  </div>
+  <div id="migrar" class="madeira">
+    <h3 class="contorno">🔁 Levar as contas pra outro PC</h3>
+    <p class="sub">O código leva as contas logadas no jogo e as configurações do MultiIdle (alertas, regras de preço, layout, FPS, lives escolhidas). Os logins da Twitch e da Kick não vão junto: entre de novo neles no PC novo.</p>
+    <h3 class="contorno">1. Neste PC: gerar o código</h3>
+    <div class="linha"><input id="mgSenha" type="password" placeholder="crie uma senha pro código (mín. 8)" autocomplete="new-password"><button id="mgGerar">🔐 Gerar código</button></div>
+    <textarea id="mgCodigo" class="oculto" readonly></textarea>
+    <div class="linha"><button id="mgCopiar" class="oculto">📋 Copiar código</button></div>
+    <div id="mgMsgGerar" class="msg"></div>
+    <p class="alerta">⚠️ Código + senha = acesso às suas contas. Mande os dois só pra você mesmo, por caminhos separados, e não poste em lugar nenhum. Importe logo depois de gerar: o jogo às vezes troca a sessão, e um código antigo pode parar de funcionar. Se vazar, use "sair de todos os dispositivos" no jogo.</p>
+    <h3 class="contorno">2. No PC novo: importar</h3>
+    <textarea id="mgColar" placeholder="cole o código aqui" spellcheck="false"></textarea>
+    <div class="linha"><input id="mgSenha2" type="password" placeholder="senha do código" autocomplete="off"><button id="mgConferir">🔎 Conferir</button></div>
+    <div id="mgResumo"></div>
+    <div class="linha"><button id="mgImportar" class="oculto">✅ Importar e substituir as contas deste PC</button></div>
+    <div id="mgMsg" class="msg"></div>
+    <p class="sub">Uma conta só fica num PC por vez: quando o PC novo entrar, o antigo mostra "sessão tomada" e fica pausado. Aí é só fechar o MultiIdle de lá.</p>
   </div>
   <div id="precos" class="madeira">
     <h3 class="contorno">💸 Avisar quando aparecer no Mercado:</h3>
@@ -280,5 +308,6 @@
 <script src="ui/hunt.js"></script>
 <script src="ui/fps.js"></script>
 <script src="ui/painel.js"></script>
+<script src="ui/migrar.js"></script>
 </body>
 </html>

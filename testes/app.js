@@ -292,6 +292,43 @@ function iniciar() {
       ok((await log()).includes('presa carregando'), 'faltou o alerta de retry');
     });
 
+    await teste('🔁 Migrar: código com senha leva as sessões e as configurações, e o import troca tudo', async () => {
+      const prazo = (p) => Promise.race([p, espera(2000)]);
+      // a conta 3 ficou recarregando no teste anterior (sessão sem welcome): sem sessão ela para
+      for (let i = 0; i < 20 && (await prazo(wcs[3].executeJavaScript(`localStorage.removeItem('sessao'); 'ok'`).catch(() => null))) !== 'ok'; i++) await espera(500);
+      vivas.clear();
+      await espera(4000);
+      await wcs[1].executeJavaScript(`localStorage.setItem('sessao', '{"nick":"AshTeste","token":"tok-1"}'); localStorage.setItem('id-dispositivo', 'disp-1'); localStorage.setItem('sessao-hunt:ash', 'fica'); 1`);
+      await wcs[2].executeJavaScript(`localStorage.setItem('sessao', '{"nick":"Misty","token":"tok-2"}'); 1`);
+      await wcs[4].executeJavaScript(`localStorage.removeItem('sessao'); 1`);
+      await js(`localStorage.setItem('teste-migrar', 'antes'); document.getElementById('btnMigrar').click(); 1`);
+      const gerar = (senha) => js(`document.getElementById('mgSenha').value = '${senha}'; document.getElementById('mgGerar').click(); 1`);
+      const msgGerar = () => js(`document.getElementById('mgMsgGerar').innerText`);
+      const ate = async (f, msg) => { for (let i = 0; i < 60; i++) { const v = await f(); if (v) return v; await espera(100); } throw new Error(msg); };
+      await gerar('curta');
+      ok(/pelo menos 8/.test(await ate(async () => !/Gerando/.test(await msgGerar()) && msgGerar(), 'sem resposta')), 'senha curta aceita');
+      await gerar('senha-do-teste');
+      const codigo = await ate(() => js(`document.getElementById('mgCodigo').value`), 'o código não saiu');
+      ok(codigo.startsWith('MI1.') && !codigo.includes('tok-1'), 'código: ' + codigo.slice(0, 30));
+      ok(/Conta 1: AshTeste/.test(await msgGerar()) && /Conta 2: Misty/.test(await msgGerar()) && !/Conta 3|Conta 4/.test(await msgGerar()), 'contas no código: ' + await msgGerar());
+      // o PC "novo": outra sessão na conta 1 e outra configuração
+      await wcs[1].executeJavaScript(`localStorage.setItem('sessao', '{"nick":"Outro","token":"tok-x"}'); localStorage.setItem('cfg-velha', '1'); 1`);
+      await js(`localStorage.setItem('teste-migrar', 'depois'); 1`);
+      const conferir = async (senha) => {
+        await js(`document.getElementById('mgColar').value = ${JSON.stringify(codigo.replace(/(.{60})/g, '$1\n'))}; document.getElementById('mgSenha2').value = '${senha}'; document.getElementById('mgConferir').click(); 1`);
+        return ate(async () => { const m = await js(`document.getElementById('mgMsg').innerText + document.getElementById('mgResumo').innerText`); return !/Abrindo/.test(m) && m; }, 'conferir não respondeu');
+      };
+      ok(/Senha errada/.test(await conferir('senha-errada')), 'senha errada aceita');
+      ok(/Conta 1: AshTeste/.test(await conferir('senha-do-teste')), 'resumo do código');
+      await js(`document.getElementById('mgImportar').click(); 1`);
+      await ate(async () => /Pronto/.test(await prazo(js(`document.getElementById('mgMsg').innerText`)).catch(() => '')), 'o import não terminou');
+      await espera(4000); // recarregou a janela e as contas
+      const conta = (n) => require('electron').webContents.getAllWebContents().find((x) => x.getType() === 'webview' && x.session.storagePath?.includes('conta' + n) && !x.isDestroyed());
+      const ls1 = await ate(() => prazo(conta(1)?.executeJavaScript(`JSON.stringify([localStorage.getItem('sessao'), localStorage.getItem('id-dispositivo'), localStorage.getItem('sessao-hunt:ash'), localStorage.getItem('cfg-velha')])`)).catch(() => null), 'conta 1 não voltou');
+      igual(JSON.parse(ls1), ['{"nick":"AshTeste","token":"tok-1"}', 'disp-1', 'fica', null], 'conta 1 depois do import');
+      igual(await js(`localStorage.getItem('teste-migrar')`), 'antes', 'configuração do MultiIdle');
+    });
+
     await teste('nenhum erro de JavaScript durante os testes', async () => ok(!errosJs.length, errosJs.join(' | ')));
 
     const falhas = resultados.filter(([passou]) => !passou).length;
