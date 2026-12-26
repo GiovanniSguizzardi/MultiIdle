@@ -4,9 +4,7 @@ const mgMsg = (id, texto, erro = false) => { $(id).textContent = texto; $(id).cl
 const nomesContas = (contas) => contas.map((c) => `Conta ${c.conta}: ${c.nick ? escHtml(c.nick) : '(sem nick)'}`).join('<br>');
 
 $('btnMigrar').onclick = () => {
-  if (!$('migrar').classList.toggle('aberto')) return;
-  $('lives').classList.remove('aberto');
-  $('precos').classList.remove('aberto');
+  alternarPainel('migrar');
 };
 
 $('mgGerar').onclick = async () => {

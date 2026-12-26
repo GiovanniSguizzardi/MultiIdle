@@ -81,9 +81,7 @@ $('lvLista').onclick = (e) => {
 $('lvAssistir').onclick = () => ipcRenderer.send('assistir-abrir');
 $('lvTodas').onclick = () => ipcRenderer.send('abrir-lives', $('lvTodas').dataset.canais.split(',').filter(Boolean));
 $('btnLives').onclick = () => {
-  if (!$('lives').classList.toggle('aberto')) return;
-  $('precos').classList.remove('aberto');
-  $('migrar').classList.remove('aberto');
+  if (!alternarPainel('lives')) return;
   pintarLives();
 };
 ipcRenderer.on('twitch', (_, { conta, twitch }) => { twitchDe[conta] = twitch; pintarLives(); });

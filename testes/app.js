@@ -25,6 +25,10 @@ const PAGINA = `<!doctype html><meta charset="utf-8"><title>jogo falso</title>
   window.__conexao = fake;
 </script>`;
 const servidorJogo = http.createServer((req, res) => {
+  if (req.url.startsWith('/assets/items.json')) { // os preços da loja (🤖 Auto)
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ items: [{ id: 203, name: 'Hyper Potion', category: 'heal', npcPrice: 800 }, { id: 206, name: 'Max Revive', category: 'revive', npcPrice: 2500 }, { id: 70093, name: 'Mystery Egg P4', npcPrice: 0 }] }));
+  }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(PAGINA);
 });
@@ -36,6 +40,7 @@ servidorJogo.listen(0, '127.0.0.1', () => {
   process.env.MULTIIDLE_DADOS = DADOS;
   process.env.MULTIIDLE_TRAVADO_MS = '6000'; // o vigia passa a cada 3 s
   process.env.MULTIIDLE_MIN_MS = '1500';     // retry: espera 3 s, 4,5 s...
+  process.env.MULTIIDLE_AUTO_MS = '1000';    // 🤖 Auto: uma volta por segundo
   iniciar();
 });
 
@@ -252,6 +257,52 @@ function iniciar() {
       ok(/Safari/.test((await ir('rota-1')).erro), 'no Safari quem sai é a pessoa');
       igual((await wcs[3].executeJavaScript('window.__enviado')).length, 2, 'mensagens enviadas no total');
       vivas.delete(3);
+    });
+
+    await teste('🤖 Auto: desligado não faz nada; ligado repõe com ouro, choca ovo e troca de hunt, e confere se o jogo aceitou', async () => {
+      const hunts = [{ slug: 'rota-1', nome: 'Rota 1', nivel: 1 }, { slug: 'rota-2', nome: 'Rota 2', nivel: 5 }];
+      // o motor do 🎯 HUNT de mentira (o de verdade precisa dos arquivos do jogo)
+      await wcs[4].executeJavaScript(`window.__enviado = []; window.__miHunt = { ranking: async () => ({ huntAtual: 'rota-1', linhas: [
+        { slug: 'rota-1', nome: 'Rota 1', liberada: true, xpPokemonH: 100 }, { slug: 'rota-2', nome: 'Rota 2', liberada: true, xpPokemonH: 300 },
+        { slug: 'cume', nome: 'Cume', liberada: true, xpPokemonH: 900, mortesH: 3 }] }) }; 1`);
+      const eu = { level: 10, gold: 1e6, balls: { 1: 10 }, items: { 206: 0, 70093: 1 }, huntSlug: 'rota-1', activeId: 7,
+        pokemons: [{ id: 7, nome: 'Pikachu', level: 9, hp: 40, maxHp: 40, slot: 0 }],
+        chocadeira: { total: 2, ovos: [{ slot: 0, ovo: 'p2', inicio: 1, fim: 9e12 }] },
+        automation: { autoBallSemParar: true, ballIds: [1], autoRevive: true, reviveIds: [206], autoPotion: false, potionIds: [203] } };
+      welcome(4, eu, { hunts });
+      vivas.add(4);
+      const enviados = () => wcs[4].executeJavaScript('window.__enviado');
+      await js(`document.getElementById('btnAuto').click(); 1`);
+      await espera(2500);
+      igual(await js(`[...document.querySelectorAll('#auto input[type=checkbox]')].filter((c) => c.checked).length`), 0, 'marcados por padrão');
+      igual(await enviados(), [], 'desligado mandou algo pro jogo');
+      await js(`(() => { const a = (p) => document.querySelector('#auto [data-a="' + p + '"]');
+        for (const p of ['repor.revive.on', 'repor.pocao.on', 'repor.bola.on', 'ovos', 'hunt.contas.4']) a(p).checked = true;
+        a('repor.bola.max').value = '3000'; a('repor.guardar').value = '1000';
+        document.getElementById('auto').dispatchEvent(new Event('change')); })()`);
+      const ate = async (f, msg) => { for (let i = 0; i < 80; i++) { const v = await f(); if (v) return v; await espera(100); } throw new Error(await msg()); };
+      await ate(async () => (await enviados()).length >= 4, async () => 'não mandou as 4 ações: ' + JSON.stringify(await enviados()));
+      igual((await enviados()).map((m) => JSON.parse(m)).sort((a, b) => a.t.localeCompare(b.t)), [
+        { t: 'chocadeira.colocar', slot: 1, ovo: 'p4' }, { t: 'hunt.select', slug: 'rota-2' },
+        { t: 'shop.buy', kind: 'item', id: 206, qty: 50 }, { t: 'shop.buy', kind: 'ball', id: 1, qty: 2990 }].sort((a, b) => a.t.localeCompare(b.t)), 'ações (poção não: a poção automática do jogo está desligada)');
+      // o jogo aceita: estoque, chocadeira e hunt mudam
+      frame(4, { t: 'estado', estado: { huntSlug: 'rota-2', gold: 277000, balls: { 1: 3000 }, items: { 206: 50, 70093: 0 },
+        chocadeira: { total: 2, ovos: [...eu.chocadeira.ovos, { slot: 1, ovo: 'p4', inicio: 1, fim: 9e12 }] } } });
+      await ate(async () => /Poké Ball: comprei 2\.990 por 598\.000 de ouro/.test(await log()), async () => 'faltou o aviso da compra de bolas: ' + await log());
+      const l = await log();
+      ok(['Max Revive acabou: comprei 50 por 125.000 de ouro', 'coloquei um Mystery Egg P4 na chocadeira 2', 'troquei de hunt pra Rota 2 (+200% de XP do pokémon)'].every((x) => l.includes(x)), 'avisos: ' + l);
+      await espera(2000);
+      igual((await enviados()).length, 4, 'repetiu ação já confirmada');
+      // acabaram as bolas e o ouro: avisa uma vez só, e nunca gasta o guardado
+      frame(4, { t: 'estado', estado: { gold: 1100, balls: { 1: 0 } } });
+      await espera(2500);
+      igual((await log()).split(' // ').filter((x) => x.includes('mas o ouro não dá (guardando 1.000)')).length, 1, 'aviso de ouro curto');
+      igual((await enviados()).length, 4, 'gastou o ouro guardado');
+      igual(await js(`require('electron').ipcRenderer.invoke('auto-salvar', {})`).then((c) => [c.repor.bola.on, c.ovos, c.hunt.contas[4]]), [false, false, false], 'desligar tudo');
+      await espera(300); // o main grava o arquivo em segundo plano
+      ok(JSON.parse(fs.readFileSync(path.join(DADOS, 'ajustes.json'), 'utf8')).auto, 'não salvou no ajustes.json');
+      await js(`document.getElementById('auto').classList.remove('aberto'); 1`);
+      vivas.delete(4);
     });
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {

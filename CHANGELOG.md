@@ -3,6 +3,17 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.12.0 — 🤖 Auto: repor com ouro, chocar ovos e trocar de hunt sozinho
+
+### ✨ Novidades
+- **Botão 🤖 Auto no topo. Tudo começa desligado:** você liga só o que quiser.
+- **🛒 Repor na loja com ouro:** quando revives, poções ou pokébolas caem até o mínimo, o MultiIdle compra até o máximo. Ele só compra o que a automação do jogo daquela conta usa (os itens marcados no auto do jogo, com ele ligado) e nunca gasta o ouro que você mandou guardar. Se o ouro não der, ele avisa uma vez e compra quando juntar.
+- **🥚 Chocadeira:** quando uma chocadeira fica vazia e tem ovo na mochila, ele coloca o ovo sozinho. Primeiro o Shiny Egg, depois o P4, o P3 e o P2.
+- **🎯 Trocar de hunt sozinho**, nas contas que você marcar: a cada 15 min o 🎯 HUNT calcula a melhor hunt liberada sem risco de morte. Se ela render pelo menos 10% a mais que a atual, a conta vai pra lá. Você escolhe o objetivo: XP do pokémon ou do treinador. Conta no Centro, no Safari, na Torre, no boss ou num mapa de evento fica onde está.
+- **Cada compra, ovo e troca aparece no 🔔**, com o novo tipo de alerta 🤖 Automação. Se o jogo não aceitar alguma coisa, ele avisa e só tenta de novo depois de 15 min.
+- Nunca gasta diamante. O 🔁 Migrar leva a configuração do 🤖 Auto junto.
+- Ideias da reposição e da chocadeira vindas do Z Deck, de dgomes04 (MIT).
+
 ## v1.11.0 — 🐧 MultiIdle no Linux
 
 ### ✨ Novidades

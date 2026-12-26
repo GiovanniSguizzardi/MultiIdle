@@ -109,9 +109,7 @@ $('rAdd').onclick = () => {
   limparFormRegra();
 };
 $('btnPrecos').onclick = async () => {
-  if (!$('precos').classList.toggle('aberto')) return;
-  $('lives').classList.remove('aberto');
-  $('migrar').classList.remove('aberto'); // os painéis da direita abrem no mesmo canto
+  if (!alternarPainel('precos')) return;
   const info = await ipcRenderer.invoke('mercado-info');
   catalogoItens = info.itens;
   $('listaItens').innerHTML = '';
