@@ -36,11 +36,9 @@
   #auto.aberto { display: block; }
   #auto h3 { margin: 14px 0 6px; font-size: 13px; } #auto h3:first-child { margin-top: 0; }
   #auto p { margin: 6px 0; }
-  #auto .itens { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 10px; align-items: center; padding: 8px 10px; }
   #auto .linha { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; }
-  #auto input[type=number], #auto select { width: 90px; background: var(--vao); color: var(--sobre-mad); border: 0; border-radius: 6px; padding: 4px 6px;
+  #auto select { background: var(--vao); color: var(--sobre-mad); border: 0; border-radius: 6px; padding: 4px 6px;
     box-shadow: inset 0 0 0 2px var(--mad-linha); font: 12px Tahoma, sans-serif; }
-  #auto select { width: auto; }
   #migrar h3 { margin: 14px 0 6px; font-size: 13px; } #migrar h3:first-child { margin-top: 0; }
   #migrar p { margin: 6px 0; }
   #migrar .linha { display: flex; gap: 6px; }
@@ -261,7 +259,7 @@
   <button id="ecoTodas" title="Liga/desliga o Modo Economia do jogo em todas as contas (para de desenhar a cena; o farm continua)">🍃 Eco: todas</button>
   <span id="ultimo" class="vao"></span>
   <button id="btnPreco" title="💎 Preço: por quanto anunciar um pokémon das suas contas no Mercado, pelas vendas parecidas dos últimos 30 dias">💎 Preço</button>
-  <button id="btnAuto" title="🤖 Automação: repor bolas/poções/revives com ouro, chocar ovos e trocar de hunt sozinho. Tudo começa desligado.">🤖 Auto</button>
+  <button id="btnAuto" title="🤖 Automação: trocar de hunt sozinho pela melhor do 🎯 HUNT (começa desligada). Repor itens e chocar ovos ficam com as Automações do próprio jogo.">🤖 Auto</button>
   <button id="btnMigrar" title="Levar as 4 contas e as configurações do MultiIdle pra outro PC, com um código">🔁 Migrar</button>
   <button id="btnLives" title="Lives parceiras do PokeIdle na Twitch (resgate horas de bônus com os pontos do canal)">📺 Lives<i class="tw-ponto oculto" id="livesPonto"></i></button>
   <button id="btnPrecos" title="Aviso de preço bom no Mercado">💸 Preços</button>
@@ -281,18 +279,8 @@
     <p class="sub">Compara com as vendas em Gemas dos últimos 30 dias que mais se parecem com o seu (nível, nota, potência, shiny, Z-Move e AoE), dando mais peso às recentes, e com os parecidos à venda agora. Ele só lê o Mercado: quem anuncia é você, no jogo. Método do Precificador do Z Deck (github.com/dgomes04/z-deck), de dgomes04 (MIT).</p>
   </div>
   <div id="auto" class="madeira">
-    <h3 class="contorno">🤖 Automação (vale pras 4 contas)</h3>
-    <p class="sub">Tudo começa desligado. Só gasta <b>ouro</b>, nunca diamante. Cada compra, ovo e troca de hunt aparece no 🔔.</p>
-    <h3 class="contorno">🛒 Repor na loja com ouro</h3>
-    <p class="sub">Compra só o que a automação do <b>jogo</b> de cada conta usa (as bolas, poções e revives marcados no auto do jogo, com ele ligado): quando o estoque cai até o mínimo, enche até o máximo.</p>
-    <div class="itens vao">
-      <label><input type="checkbox" data-a="repor.revive.on"> Revives</label><label>mín <input type="number" min="0" data-a="repor.revive.min"></label><label>máx <input type="number" min="1" data-a="repor.revive.max"></label>
-      <label><input type="checkbox" data-a="repor.pocao.on"> Poções</label><label>mín <input type="number" min="0" data-a="repor.pocao.min"></label><label>máx <input type="number" min="1" data-a="repor.pocao.max"></label>
-      <label><input type="checkbox" data-a="repor.bola.on"> Pokébolas</label><label>mín <input type="number" min="0" data-a="repor.bola.min"></label><label>máx <input type="number" min="1" data-a="repor.bola.max"></label>
-    </div>
-    <div class="linha"><label>Guardar sempre <input type="number" min="0" step="10000" data-a="repor.guardar" style="width:110px"> de ouro (isso nunca é gasto)</label></div>
-    <h3 class="contorno">🥚 Chocadeira</h3>
-    <div class="linha"><label><input type="checkbox" data-a="ovos"> Colocar ovo sozinho quando uma chocadeira ficar vazia (Shiny Egg primeiro, depois P4, P3 e P2)</label></div>
+    <h3 class="contorno">🤖 Automação do MultiIdle</h3>
+    <p class="sub"><b>Repor itens</b> e <b>chocar ovos</b> agora o próprio jogo faz, no servidor (funciona até com o MultiIdle fechado): ligue nas 🤖 Automações do jogo, em cada conta. Aqui fica o que o jogo não faz.</p>
     <h3 class="contorno">🎯 Trocar de hunt sozinho</h3>
     <p class="sub">A cada 15 min o 🎯 HUNT calcula a melhor hunt liberada <b>sem risco de morte</b> pro pokémon em campo. Se ela render pelo menos 10% a mais que a atual, a conta vai pra lá. Não mexe em conta no Centro, Safari, Torre, boss, casa ou num mapa de evento.</p>
     <div class="linha"><label><input type="checkbox" data-a="hunt.contas.1"> Conta 1</label><label><input type="checkbox" data-a="hunt.contas.2"> Conta 2</label><label><input type="checkbox" data-a="hunt.contas.3"> Conta 3</label><label><input type="checkbox" data-a="hunt.contas.4"> Conta 4</label></div>

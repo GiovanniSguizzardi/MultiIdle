@@ -3,6 +3,14 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.14.0 — 🤖 Repor itens e chocadeira agora são do próprio jogo
+
+### 🔧 Mudanças
+- **O PokeIdle ganhou as próprias automações de repor itens e de chocar ovos**, que rodam no servidor, até com o MultiIdle fechado. As do MultiIdle saíram: menos trabalho e menos memória no seu PC.
+- **Se você usava o repor ou a chocadeira do 🤖 Auto**, ligue o **Repor itens** e o **Chocar sozinho** nas 🤖 Automações do jogo, em cada conta. Lá dá pra escolher os itens, o mínimo e o máximo, o ouro guardado, um teto de gasto e até comprar ovos.
+- O **🤖 Auto** agora faz só o que o jogo não faz: **trocar de hunt sozinho** pela melhor do 🎯 HUNT sem risco de morte. A configuração das contas marcadas continua como estava.
+- Com a troca de hunt desligada em todas as contas, o 🤖 Auto não roda nada.
+
 ## v1.13.0 — 💎 Preço: por quanto anunciar um pokémon
 
 ### ✨ Novidades

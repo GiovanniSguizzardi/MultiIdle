@@ -271,84 +271,33 @@ async function trocarHunt(conta, slug) {
   return r;
 }
 
-// ---- 🤖 Automação (decisões no automacao.js): repor com ouro, chocar ovos, trocar de hunt. Tudo começa desligado. ----
-// A cada volta, por conta: confere o que foi mandado antes (o jogo aceitou = o estoque/chocadeira/hunt mudou),
-// depois manda o que falta. Recusa ou silêncio do jogo: espera 15 min pra tentar aquilo de novo e avisa uma vez.
-const AUTO_MS = Number(process.env.MULTIIDLE_AUTO_MS) || 30 * 1000;
-const CONFIRMA_MS = Math.max(AUTO_MS * 2, 10 * 1000);
-const ESPERA_FALHA = 15 * 60 * 1000;
+// ---- 🤖 Automação (decisão no automacao.js): trocar de hunt sozinho pela melhor do 🎯 HUNT. Começa desligada. ----
+// Repor itens e chocar ovos o próprio jogo faz desde a v1.588 (🤖 Automações dele, no servidor): ficou com ele.
+const AUTO_MS = Number(process.env.MULTIIDLE_AUTO_MS) || 60 * 1000;
 const HUNT_A_CADA = Number(process.env.MULTIIDLE_AUTO_HUNT_MS) || 15 * 60 * 1000;
-const num = (n) => Math.round(n).toLocaleString('pt-BR');
-// preço de poção/revive na loja: o items.json do próprio jogo (o das bolas vem no welcome). Lido 1 vez por abertura.
-let precosItens = null;
-let precosPedido = null; // um download só, mesmo com as 4 contas pedindo juntas
-let precosFalhou = 0;
-function lerPrecosItens() {
-  if (precosItens || Date.now() - precosFalhou < 10 * 60 * 1000) return precosItens; // sem internet: tenta de 10 em 10 min
-  return (precosPedido ??= fetch(new URL('/assets/items.json', GAME_URL), { signal: AbortSignal.timeout(15000) }).then((r) => r.json())
-    .then((j) => { precosItens = Object.fromEntries(j.items.filter((i) => i.npcPrice > 0).map((i) => [i.id, { nome: i.name, preco: Number(i.npcPrice) }])); return precosItens; })
-    .catch(() => { precosFalhou = Date.now(); return null; })
-    .finally(() => { precosPedido = null; }));
-}
 const autoPorConta = {};
 async function automatizar(conta) {
   const info = infoPorConta[conta];
   const wc = wcPorConta[conta];
   const cfg = ajustes.auto;
-  const s = (autoPorConta[conta] ??= { pend: {}, ate: {}, avisou: {}, rodando: false });
-  if (s.rodando || !info?.logado || info.bloqueio || !info.eu || !wc || wc.isDestroyed()) return;
+  if (!cfg.hunt.contas[conta]) return; // desligada nesta conta: não custa nada
+  const s = (autoPorConta[conta] ??= { proxima: 0, avisou: null, rodando: false });
+  const eu = info?.eu;
+  if (s.rodando || Date.now() < s.proxima || !info?.logado || info.bloqueio || !eu || !wc || wc.isDestroyed() || info.esperaHunt) return;
+  // só com a conta caçando num mapa comum (Centro, Safari, Torre, boss, casa: quem decide é a pessoa)
+  if (!eu.huntSlug || eu.noCentro || eu.safari?.dentro || eu.torre || eu.boss?.arena || eu.mistico || eu.casa?.dentro) return;
   s.rodando = true;
+  s.proxima = Date.now() + HUNT_A_CADA;
+  const avisar = (texto) => { if (s.avisou !== texto) alerta(conta, 'auto', texto); s.avisou = texto; };
   try {
-    const agora = Date.now();
-    const avisar = (k, texto) => { if (s.avisou[k] !== texto) alerta(conta, 'auto', texto); s.avisou[k] = texto; };
-    for (const [k, p] of Object.entries(s.pend)) {
-      if (p.confirmou(info.eu)) { delete s.pend[k]; delete s.avisou[k]; alerta(conta, 'auto', p.ok); }
-      else if (agora - p.em > CONFIRMA_MS) { delete s.pend[k]; s.ate[k] = agora + ESPERA_FALHA; avisar(k, `${p.falha}; tento de novo em 15 min`); }
-    }
-    const livre = (k) => !s.pend[k] && !(s.ate[k] > agora);
-    const mandar = async (k, msg, p) => { if (await enviarAoJogo(wc, msg)) s.pend[k] = { em: agora, ...p }; };
-
-    const eu = info.eu;
-    if (['bola', 'pocao', 'revive'].some((t) => cfg.repor[t].on)) {
-      const { compras, semOuro } = automacao.compras(eu, { bolas: info.precosBolas, itens: await lerPrecosItens() }, cfg.repor);
-      for (const c of compras) {
-        const k = `${c.kind}:${c.id}`;
-        if (!livre(k)) continue;
-        const estoque = (e) => Number((c.kind === 'ball' ? e?.balls : e?.items)?.[c.id]) || 0;
-        const tinha = estoque(eu);
-        await mandar(k, { t: 'shop.buy', kind: c.kind, id: c.id, qty: c.qty }, {
-          confirmou: (e) => estoque(e) > tinha,
-          ok: `${tinha ? `restavam ${num(tinha)} ${c.nome}` : `${c.nome} acabou`}: comprei ${num(c.qty)} por ${num(c.custo)} de ouro`,
-          falha: `o jogo não confirmou a compra de ${num(c.qty)} ${c.nome}`,
-        });
-      }
-      for (const k of Object.keys(s.avisou)) if (k.startsWith('ouro:') && !semOuro.includes(k.slice(5))) delete s.avisou[k];
-      for (const nome of semOuro) avisar(`ouro:${nome}`, `${nome} acabando, mas o ouro não dá (guardando ${num(cfg.repor.guardar)}); compro quando juntar`);
-    }
-
-    const ovo = cfg.ovos && livre('ovo') && automacao.ovoParaChocar(eu);
-    if (ovo) {
-      await mandar('ovo', { t: 'chocadeira.colocar', slot: ovo.slot, ovo: ovo.ovo }, {
-        confirmou: (e) => (e?.chocadeira?.ovos ?? []).some((o) => Number(o?.slot) === ovo.slot),
-        ok: `coloquei um ${ovo.nome} na chocadeira ${ovo.slot + 1}`,
-        falha: `o jogo não aceitou o ${ovo.nome} na chocadeira`,
-      });
-    }
-
-    // hunt: só com a conta caçando num mapa comum (Centro, Safari, Torre, boss, casa: quem decide é a pessoa)
-    const cacando = eu.huntSlug && !eu.noCentro && !eu.safari?.dentro && !eu.torre && !eu.boss?.arena && !eu.mistico && !eu.casa?.dentro;
-    if (cfg.hunt.contas[conta] && cacando && livre('hunt') && !info.esperaHunt) {
-      s.ate.hunt = agora + HUNT_A_CADA;
-      const r = await rankingHunt(conta, !!eu.automation?.autoPotion);
-      const m = r.ok ? automacao.melhorHunt(r.r, cfg.hunt.objetivo) : null;
-      if (!r.ok) avisar('hunt', `não consegui calcular a melhor hunt (${r.erro})`);
-      if (m) {
-        const t = await trocarHunt(conta, m.slug);
-        const ganho = Number.isFinite(m.ganho) ? ` (+${Math.round(m.ganho * 100)}% de ${cfg.hunt.objetivo === 'xpPokemonH' ? 'XP do pokémon' : 'XP do treinador'})` : '';
-        if (t.ok) { delete s.avisou.hunt; alerta(conta, 'auto', `troquei de hunt pra ${m.nome}${ganho}`); }
-        else avisar('hunt', `não troquei pra ${m.nome}: ${t.erro}`);
-      }
-    }
+    const r = await rankingHunt(conta, !!eu.automation?.autoPotion);
+    if (!r.ok) return avisar(`não consegui calcular a melhor hunt (${r.erro})`);
+    const m = automacao.melhorHunt(r.r, cfg.hunt.objetivo);
+    if (!m) return;
+    const t = await trocarHunt(conta, m.slug);
+    const ganho = Number.isFinite(m.ganho) ? ` (+${Math.round(m.ganho * 100)}% de ${cfg.hunt.objetivo === 'xpPokemonH' ? 'XP do pokémon' : 'XP do treinador'})` : '';
+    if (t.ok) { s.avisou = null; alerta(conta, 'auto', `troquei de hunt pra ${m.nome}${ganho}`); }
+    else avisar(`não troquei pra ${m.nome}: ${t.erro}`);
   } finally { s.rodando = false; }
 }
 setInterval(() => { for (const c of Object.keys(infoPorConta)) automatizar(Number(c)).catch(() => {}); }, AUTO_MS);
@@ -356,7 +305,7 @@ ipcMain.handle('auto-ler', () => ajustes.auto);
 ipcMain.handle('auto-salvar', (_, c) => {
   ajustes.auto = automacao.normalizar(c);
   salvarAjustes();
-  for (const s of Object.values(autoPorConta)) { s.ate = {}; s.avisou = {}; } // mexeu na configuração: vale na próxima volta
+  for (const s of Object.values(autoPorConta)) { s.proxima = 0; s.avisou = null; } // mexeu na configuração: vale na próxima volta
   return ajustes.auto;
 });
 
@@ -747,7 +696,6 @@ app.on('web-contents-created', (_, wc) => {
         const catalogo = m.mercado?.catalogo ?? [];
         if (catalogo.length) { mercado.nomes = Object.fromEntries(catalogo.map((i) => [i.id, i.nome])); salvarMercado(); }
         // o que o 🎯 HUNT precisa do welcome: as hunts (espécies e pontos de spawn) e as constantes do servidor
-        info.precosBolas = Object.fromEntries((m.catalogoBolas ?? []).filter((b) => b.compravel && b.priceGold > 0).map((b) => [b.id, { nome: b.nome, preco: Number(b.priceGold) }]));
         info.huntCtx = {
           hunts: m.hunts ?? [],
           consts: { tabelaTipos: m.tabelaTipos, ampliacaoHunt: m.ampliacaoHunt, multHpSelvagem: m.multHpSelvagem, multDanoSelvagem: m.multDanoSelvagem, tiposBoost: m.tiposBoost },

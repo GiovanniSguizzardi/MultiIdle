@@ -15,7 +15,7 @@ const TIPOS = {
   pausada: '⏸️ Conta pausada',
   centro: '🏥 Parada no Centro Pokémon',
   protocolo: '🧩 O jogo mudou',
-  auto: '🤖 Automação (compras, ovos, hunt)',
+  auto: '🤖 Automação (troca de hunt)',
 };
 
 // placar da sessão de cada conta (desde que o app abriu)
