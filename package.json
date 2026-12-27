@@ -8,7 +8,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "testes": "node alertas.js && node protocolo.js && node estado.js && node retry.js && node precos.js && node migrar.js && node automacao.js && node build/notas.js",
+    "testes": "node alertas.js && node protocolo.js && node estado.js && node retry.js && node precos.js && node migrar.js && node automacao.js && node precificador.js && node build/notas.js",
     "build": "electron-builder --win",
     "release": "node build/publicar.js",
     "teste-app": "electron testes/app.js"
@@ -24,6 +24,7 @@
       "precos.js",
       "migrar.js",
       "automacao.js",
+      "precificador.js",
       "hunt-motor.js",
       "ritmo-mapas.json",
       "protocolo.js",

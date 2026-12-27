@@ -15,6 +15,7 @@ const { eventoParaAlerta, placarNovo, contar } = require('./alertas');
 const { criarMesclador, resumir } = require('./estado');
 const { empacotar, desempacotar, resumo, CHAVES_JOGO } = require('./migrar');
 const { decidirRetry } = require('./retry');
+const precificador = require('./precificador');
 const automacao = require('./automacao');
 const { avaliar, ofertaDoChat, ofertasDoResumo, textoDaOferta } = require('./precos');
 const { GAME_URL, GAME_HOST, IDS, LS, LIMITES, protocoloMudou } = require('./protocolo');
@@ -203,11 +204,15 @@ async function rankingHunt(conta, comPocao) {
   const pk = (pokemons ?? []).find((p) => p.id === eu.activeId);
   if (!pk) return { ok: false, erro: 'nenhum pokémon em campo' };
   const entrada = { eu, pk, ...info.huntCtx, ritmo: ritmoMapas, comPocao: comPocao !== false };
+  return noMotor(wc, `ranking(${JSON.stringify(entrada)})`);
+}
+// roda uma função do hunt-motor.js na página do jogo da conta (injeta o motor na primeira vez). Volta { ok, r } ou { ok: false, erro }
+async function noMotor(wc, chamada) {
   try {
     const pronto = await wc.executeJavaScript(`location.host === '${GAME_HOST}' && !!window.__miHunt`);
     if (!pronto) await wc.executeJavaScript(MOTOR_HUNT);
     // a rejeição do executeJavaScript perde a mensagem: o erro volta como valor
-    return await wc.executeJavaScript(`window.__miHunt.ranking(${JSON.stringify(entrada)})
+    return await wc.executeJavaScript(`window.__miHunt.${chamada}
       .then((r) => ({ ok: true, r }), (e) => ({ ok: false, erro: String(e?.message ?? e) }))`);
   } catch (e) {
     return { ok: false, erro: 'não consegui calcular na página do jogo: ' + e.message };
@@ -354,6 +359,109 @@ ipcMain.handle('auto-salvar', (_, c) => {
   for (const s of Object.values(autoPorConta)) { s.ate = {}; s.avisou = {}; } // mexeu na configuração: vale na próxima volta
   return ajustes.auto;
 });
+
+// ---- 💎 Preço (contas no precificador.js): por quanto anunciar um pokémon da conta, em Gemas ----
+// Lê, pela conexão da conta, o histórico de vendas de 30 dias (a tabela de preços do próprio Mercado) e os anúncios
+// parecidos de agora. SÓ LEITURA: daqui não sai compra, venda nem anúncio. Um pedido por vez, com pausa entre eles.
+// O histórico vai com um seq bem longe do do jogo: a tela do jogo ignora a resposta. A vitrine não tem seq: com o
+// Mercado aberto na conta, ele mostra a busca do 💎 até a pessoa mexer nos filtros.
+const LEITURAS_VENDAS = [['recentes', 9], ['nivel', 3], ['nota', 3]]; // espécie muito vendida enche as recentes de fracos
+const LINHAS_POR_LEITURA = 260;
+const PAUSA_MERCADO = 450;
+let seqMercado = 9e8;
+const vendasGuardadas = new Map(); // "espécie|shiny" -> { em, linhas, corte } por 10 min
+let filaMercado = Promise.resolve();
+const naFilaMercado = (f) => { const p = filaMercado.catch(() => {}).then(f); filaMercado = p; return p; };
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+function perguntarAoJogo(conta, msg, casa, ms = 12000) {
+  const info = infoPorConta[conta];
+  const wc = wcPorConta[conta];
+  return new Promise((resolve) => {
+    if (!info?.logado || !wc || wc.isDestroyed()) return resolve({ erro: 'a conta não está no jogo' });
+    const e = { casa, resolve, timer: setTimeout(() => { info.perguntas.delete(e); resolve({ erro: 'o jogo não respondeu' }); }, ms) };
+    (info.perguntas ??= new Set()).add(e);
+    enviarAoJogo(wc, msg).then((foi) => { if (!foi) { clearTimeout(e.timer); info.perguntas.delete(e); resolve({ erro: 'a conta está sem conexão com o jogo' }); } });
+  });
+}
+const fichaCurta = (f) => ({ speciesId: f.speciesId, level: f.level, potencia: f.potencia, quality: f.quality ?? f.qualidade, shiny: !!f.shiny, ivs: f.ivs, iv: f.iv ?? f.ivTotal, refino: f.refino });
+async function notasNoJogo(wc, fichas) {
+  if (!fichas.length) return [];
+  const r = await noMotor(wc, `notas(${JSON.stringify(fichas.map(fichaCurta))})`);
+  return r.ok ? r.r : fichas.map(() => [null, null]);
+}
+async function lerVendas(conta, especieId, nome, shiny) {
+  const chave = `${especieId}|${shiny ? 1 : 0}`;
+  const g = vendasGuardadas.get(chave);
+  if (g && Date.now() - g.em < 10 * 60 * 1000) return g;
+  const vistas = new Set();
+  const achadas = [];
+  let pedidos = 0;
+  let corte = false;
+  leitura: for (const [ordem, maxPaginas] of LEITURAS_VENDAS) {
+    const antes = achadas.length;
+    let fim = false;
+    for (let pagina = 0; pagina < maxPaginas && achadas.length - antes < LINHAS_POR_LEITURA && !fim; pagina++) {
+      if (pedidos++) await dormir(PAUSA_MERCADO);
+      const seq = ++seqMercado;
+      const r = await perguntarAoJogo(conta, { t: 'market.historicoGlobal', pagina, seq, tipo: 'pokemon', moeda: 'orb', busca: nome, ordem, ...(shiny ? { soShiny: 1 } : {}) },
+        (m) => m.t === 'market' && m.aba === 'historicoGlobal' && m.seq === seq);
+      if (r.erro) { if (pedidos === 1) return { erro: r.erro }; corte = true; break leitura; } // o que já veio serve
+      const linhas = Array.isArray(r.linhas) ? r.linhas : [];
+      let novas = 0;
+      for (const x of linhas) {
+        const k = `${x.em}|${x.bruto}|${x.pokemonId ?? x.ficha?.id ?? ''}|${x.comprador ?? ''}`;
+        if (vistas.has(k)) continue;
+        vistas.add(k);
+        novas++;
+        if (precificador.vendaServe(x, especieId, shiny)) achadas.push([x.ficha, Number(x.bruto), Number(new Date(x.em)) || Date.now()]);
+      }
+      fim = !linhas.length || r.temMais === false || (ordem === 'recentes' && !novas);
+    }
+    if (fim) break; // leu tudo o que tem
+    corte = true;
+  }
+  const notas = await notasNoJogo(wcPorConta[conta], achadas.map((x) => x[0]));
+  const v = { em: Date.now(), corte, linhas: achadas.map(([f, p, em], i) => ({ em, p, ...precificador.linhaCurta(f, notas[i]?.[0]) })) };
+  vendasGuardadas.set(chave, v);
+  return v;
+}
+async function lerAnuncios(conta, pk, nota) {
+  const nv = Number(pk.level) || 1;
+  // só a vizinhança dele: os mais baratos da espécie inteira quase nunca são parecidos
+  const faixas = { nivelMin: Math.max(1, Math.floor(nv * 0.7)), nivelMax: Math.ceil(nv * 1.42),
+    ...(nota != null ? { notaMin: Math.max(0, nota - 0.8).toFixed(1), notaMax: Math.min(10, nota + 0.9).toFixed(1) } : {}) };
+  const r = await perguntarAoJogo(conta, { t: 'market.listar', tipo: 'pokemon', moeda: 'orb', busca: '', ordem: 'baratos', criterios: [], elementos: [], tiposUnidos: true,
+    categoria: '', soShiny: !!pk.shiny, soP5: false, soMega: false, soLendario: false, soTmElemental: false, soTmAoe: false, semOutland: false, ...faixas, pagina: 0,
+    especieId: Number(pk.speciesId) }, (m) => m.t === 'market' && m.aba === 'vitrine');
+  if (r.erro) return null;
+  const l = (r.linhas ?? []).filter((a) => a.tipo === 'pokemon' && a.ficha && Number(a.ficha.speciesId) === Number(pk.speciesId) && a.moeda === 'orb' && a.preco > 0 && a.ficha.id !== pk.id).slice(0, 40);
+  const notas = await notasNoJogo(wcPorConta[conta], l.map((a) => a.ficha));
+  return l.map((a, i) => ({ p: Number(a.preco), vendedor: String(a.vendedor ?? ''), ...precificador.linhaCurta(a.ficha, notas[i]?.[0]) }));
+}
+ipcMain.handle('preco-pokemons', (_, conta) => (infoPorConta[conta]?.logado ? (infoPorConta[conta].eu?.pokemons ?? []) : [])
+  .map((p) => ({ id: p.id, nome: p.nome, level: p.level, shiny: !!p.shiny, potencia: p.potencia }))
+  .sort((a, b) => String(a.nome).localeCompare(String(b.nome)) || b.level - a.level));
+ipcMain.handle('preco-avaliar', (_, { conta, id }) => naFilaMercado(async () => {
+  const pk = (infoPorConta[conta]?.eu?.pokemons ?? []).find((p) => p.id === id);
+  const wc = wcPorConta[conta];
+  if (!pk || !wc || wc.isDestroyed()) return { erro: 'pokémon não encontrado na conta' };
+  const nome = await noMotor(wc, `nomeDaEspecie(${Number(pk.speciesId)})`);
+  if (!nome.ok || !nome.r) return { erro: nome.erro ?? 'espécie desconhecida' };
+  const [[nota, motivo]] = await notasNoJogo(wc, [pk]);
+  const v = await lerVendas(conta, Number(pk.speciesId), nome.r, !!pk.shiny);
+  if (v.erro) return { erro: v.erro };
+  const anuncios = await lerAnuncios(conta, pk, nota);
+  const alvo = precificador.linhaCurta(pk, nota);
+  const r = precificador.precificar(alvo, v.linhas, anuncios ?? []);
+  const dif = (x) => precificador.diferenca(alvo, x);
+  return {
+    especie: nome.r, alvo, motivo, corte: v.corte, lidas: r.todas.length, parecidas: r.usa.length,
+    preco: r.preco, de: r.de, ate: r.ate, opcoes: r.opcoes, poucas: r.poucas, barato: r.barato, semAnuncios: !anuncios,
+    acima: r.preco == null ? 0 : r.usa.filter((x) => x.p >= r.preco).length,
+    vendas: r.todas.filter((x) => Number.isFinite(x.d)).slice(0, 5).map((x) => ({ p: x.p, em: x.em, dif: dif(x) })),
+    anuncios: r.ads.slice(0, 4).map((x) => ({ p: x.p, vendedor: x.vendedor, dif: dif(x) })),
+  };
+}));
 
 // Ctrl+1..4 foca a conta (o mesmo que o ⛶). Vem de qualquer lugar da janela, inclusive de dentro de
 // uma conta: por isso é lido aqui, antes da página do jogo receber a tecla.
@@ -618,11 +726,12 @@ app.on('web-contents-created', (_, wc) => {
     // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome e mercado (e erro, com troca de hunt esperando)
     const ehErro = info.esperaHunt && d.includes('"t":"erro"');
     // alto-falante do Mercado (chat ao vivo) e vitrine de itens (resumo + médias) alimentam o aviso de preço
-    const ehMercado = d.includes('"anuncioChat"') || (d.includes('"t":"market"') && d.includes('"aba":"itens"'));
+    const ehMercado = d.includes('"anuncioChat"') || (d.includes('"t":"market"') && (d.includes('"aba":"itens"') || info.perguntas?.size > 0));
     if (!ehWelcome && !ehErro && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
     let m;
     try { m = JSON.parse(d); } catch { return; }
     // o motivo traduzido o jogo já mostra como aviso na tela da conta
+    for (const e of info.perguntas ?? []) if (e.casa(m)) { info.perguntas.delete(e); clearTimeout(e.timer); e.resolve(m); } // 💎 Preço
     if (m.t === 'erro') return fimTrocaHunt(info, { ok: false, erro: 'o jogo recusou a troca: veja o aviso na tela da conta' });
     // só o chat AO VIVO ('chat'); o 'chat.historico' do login traz anúncios velhos
     if (m.t === 'chat') { const o = ofertaDoChat(m.anuncioChat); if (o) conferirOferta(conta, o); return; }

@@ -399,5 +399,19 @@
     };
   }
 
-  window.__miHunt = { ranking, _interno: { simularHunt, segundosPorAbate, tempoMorto, bonusXp, amplificar } };
+  // 💎 Preço: a nota de cada ficha (a do Mercado) e se o Mercado aceita anunciar, pelas fórmulas do próprio jogo,
+  // e o nome da espécie (pra buscar no histórico de vendas). Volta [[nota | null, motivo | null]] na ordem das fichas.
+  async function notas(fichas) {
+    const [jogo, N] = await Promise.all([carregarJogo(), import(url('shared/nota-pokemon.mjs'))]);
+    return fichas.map((f) => {
+      const esp = jogo.especies.get(Number(f.speciesId));
+      try {
+        const n = esp ? N.notaDePokemon(f, esp) : null;
+        return [Number.isFinite(n) ? n : null, N.motivoNaoAnunciavel(f, jogo.especies) ?? null];
+      } catch { return [null, null]; }
+    });
+  }
+  const nomeDaEspecie = async (id) => (await carregarJogo()).especies.get(Number(id))?.name ?? null;
+
+  window.__miHunt = { ranking, notas, nomeDaEspecie, _interno: { simularHunt, segundosPorAbate, tempoMorto, bonusXp, amplificar } };
 })();

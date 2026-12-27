@@ -305,6 +305,44 @@ function iniciar() {
       vivas.delete(4);
     });
 
+    await teste('💎 Preço: lê as vendas e os anúncios parecidos (só leitura) e sugere o preço em Gemas', async () => {
+      const pikachu = { id: 7, nome: 'Pikachu', speciesId: 25, level: 100, potencia: 3, shiny: false, ivs: { hp: 20, atk: 20, def: 20, spAtk: 20, spDef: 20, speed: 20 } };
+      welcome(4, { level: 10, pokemons: [pikachu, { id: 8, nome: 'Abra', speciesId: 63, level: 60, potencia: 1 }] });
+      vivas.add(4);
+      // o motor do jogo de mentira: nota 7 pra todo mundo
+      await wcs[4].executeJavaScript(`window.__enviado = []; window.__miHunt = { notas: async (l) => l.map(() => [7, null]), nomeDaEspecie: async () => 'Pikachu' }; 1`);
+      const dia = 864e5;
+      const venda = (p, i, ficha = {}) => ({ tipo: 'pokemon', moeda: 'orb', bruto: p, em: new Date(Date.now() - i * dia).toISOString(), comprador: 'c' + i, ficha: { id: 100 + i, speciesId: 25, level: 100, potencia: 3, ...ficha } });
+      const linhas = [1000, 1100, 1200, 1300, 1400, 1500].map(venda);
+      linhas.push(venda(99999, 1, { speciesId: 26 }), { ...venda(1, 2), leilao: true }); // Raichu na busca e leilão: não contam
+      let lidos = 0;
+      const responder = setInterval(async () => {
+        const msgs = (await wcs[4].executeJavaScript('window.__enviado').catch(() => [])).map((m) => JSON.parse(m));
+        for (const m of msgs.slice(lidos)) {
+          if (m.t === 'market.historicoGlobal') frame(4, { t: 'market', aba: 'historicoGlobal', seq: m.seq, pagina: m.pagina, temMais: false, linhas });
+          if (m.t === 'market.listar') frame(4, { t: 'market', aba: 'vitrine', linhas: [{ tipo: 'pokemon', moeda: 'orb', preco: 1150, vendedor: 'Brock', ficha: { id: 99, speciesId: 25, level: 100, potencia: 3 } }] });
+        }
+        lidos = msgs.length;
+      }, 100);
+      try {
+        await js(`document.getElementById('btnPreco').click(); document.getElementById('pcConta').value = '4'; document.getElementById('pcConta').onchange(); 1`);
+        await espera(300);
+        igual(await js(`[...document.querySelectorAll('#pcLista option')].map((o) => o.value)`), ['Abra · Nv 60 · P1 · #8', 'Pikachu · Nv 100 · P3 · #7'], 'pokémon da conta');
+        await js(`document.getElementById('pcBusca').value = 'Pikachu · Nv 100 · P3 · #7'; document.getElementById('pcAvaliar').click(); 1`);
+        let res = '';
+        for (let i = 0; i < 80 && !/Gemas/.test(res); i++) { await espera(100); res = await js(`document.getElementById('pcRes').innerText`); }
+        ok(/6 vendas parecidas/.test(res), 'vendas que contam: ' + res);
+        ok(/Brock/.test(res) && /mais barato à venda agora está por 1\.150/.test(res), 'anúncio parecido: ' + res);
+        const preco = Number(await js(`document.getElementById('pcCopiar').dataset.v`));
+        ok(preco >= 1000 && preco < 1150, 'preço sugerido logo abaixo do anúncio: ' + preco);
+        const msgs = (await wcs[4].executeJavaScript('window.__enviado')).map((m) => JSON.parse(m));
+        igual(msgs.map((m) => m.t), ['market.historicoGlobal', 'market.listar'], 'só leitura do Mercado');
+        ok(msgs[0].busca === 'Pikachu' && msgs[0].moeda === 'orb' && msgs[0].seq > 1e8 && msgs[1].especieId === 25, 'pedidos: ' + JSON.stringify(msgs));
+      } finally { clearInterval(responder); }
+      await js(`document.getElementById('preco').classList.remove('aberto'); 1`);
+      vivas.delete(4);
+    });
+
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {
       await aVista();
       const fps = await wcs[3].executeJavaScript(`new Promise((ok) => { window.__miFps.alvo = 10; let n = 0, fim = false;

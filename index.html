@@ -20,6 +20,18 @@
   #lives.aberto { display: block; }
   #migrar { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 480px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #migrar.aberto { display: block; }
+  #preco { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 500px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
+  #preco.aberto { display: block; }
+  #preco h3 { margin: 0 0 8px; font-size: 13px; }
+  #preco .linha { display: flex; gap: 6px; }
+  #preco input, #preco select { background: var(--vao); color: var(--sobre-mad); border: 0; border-radius: 6px; padding: 6px 8px; box-shadow: inset 0 0 0 2px var(--mad-linha); font: 12px Tahoma, sans-serif; }
+  #pcBusca { flex: 1; min-width: 0; }
+  #pcRes { margin-top: 10px; } #pcRes:empty { display: none; }
+  #pcRes .pc-preco { font-size: 26px; font-weight: 700; color: #ffe08a; } #pcRes .pc-preco small { font-size: 13px; }
+  #pcRes .pc-opcoes { display: flex; gap: 6px; margin: 8px 0; } #pcRes .pc-opcoes button { flex: 1; display: grid; gap: 2px; }
+  #pcRes .pc-opcoes button[aria-pressed=true] { outline: 2px solid #ffe08a; }
+  #pcRes .pc-l { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; font-size: 12px; }
+  #pcRes .mu { color: var(--vao-dim); } #pcRes .erro { color: #ffb3b3; font-weight: 700; }
   #auto { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 480px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #auto.aberto { display: block; }
   #auto h3 { margin: 14px 0 6px; font-size: 13px; } #auto h3:first-child { margin-top: 0; }
@@ -248,6 +260,7 @@
   <button id="btnFps" title="Quadros por segundo da cena de cada conta. Menos = menos CPU/GPU (o farm é no servidor, não muda nada no jogo). Contas escondidas ou com a janela minimizada já caem pra 1 fps sozinhas."></button>
   <button id="ecoTodas" title="Liga/desliga o Modo Economia do jogo em todas as contas (para de desenhar a cena; o farm continua)">🍃 Eco: todas</button>
   <span id="ultimo" class="vao"></span>
+  <button id="btnPreco" title="💎 Preço: por quanto anunciar um pokémon das suas contas no Mercado, pelas vendas parecidas dos últimos 30 dias">💎 Preço</button>
   <button id="btnAuto" title="🤖 Automação: repor bolas/poções/revives com ouro, chocar ovos e trocar de hunt sozinho. Tudo começa desligado.">🤖 Auto</button>
   <button id="btnMigrar" title="Levar as 4 contas e as configurações do MultiIdle pra outro PC, com um código">🔁 Migrar</button>
   <button id="btnLives" title="Lives parceiras do PokeIdle na Twitch (resgate horas de bônus com os pontos do canal)">📺 Lives<i class="tw-ponto oculto" id="livesPonto"></i></button>
@@ -260,6 +273,12 @@
     <button id="lvTodas" class="oculto" title="Abre cada live ao vivo numa aba do seu navegador">▶ Abrir todas as lives ao vivo</button>
     <div id="lvLista"></div>
     <p class="sub">Clique numa live pra abrir no seu navegador. Assista na página do canal (com o vídeo rodando) pra ganhar pontos e resgate lá as horas de bônus (XP, Captura, Lure) nas lives com <b>Pontos ativos</b>. O bônus vale pra conta do jogo vinculada à sua Twitch no próprio PokeIdle.</p>
+  </div>
+  <div id="preco" class="madeira">
+    <h3 class="contorno">💎 Por quanto anunciar no Mercado</h3>
+    <div class="linha"><select id="pcConta"></select><input id="pcBusca" list="pcLista" placeholder="escolha o pokémon da conta" autocomplete="off"><datalist id="pcLista"></datalist><button id="pcAvaliar">🔎 Avaliar</button></div>
+    <div id="pcRes"></div>
+    <p class="sub">Compara com as vendas em Gemas dos últimos 30 dias que mais se parecem com o seu (nível, nota, potência, shiny, Z-Move e AoE), dando mais peso às recentes, e com os parecidos à venda agora. Ele só lê o Mercado: quem anuncia é você, no jogo. Método do Precificador do Z Deck (github.com/dgomes04/z-deck), de dgomes04 (MIT).</p>
   </div>
   <div id="auto" class="madeira">
     <h3 class="contorno">🤖 Automação (vale pras 4 contas)</h3>
@@ -338,5 +357,6 @@
 <script src="ui/painel.js"></script>
 <script src="ui/migrar.js"></script>
 <script src="ui/auto.js"></script>
+<script src="ui/preco.js"></script>
 </body>
 </html>

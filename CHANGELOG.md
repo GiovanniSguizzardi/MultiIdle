@@ -3,6 +3,17 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.13.0 — 💎 Preço: por quanto anunciar um pokémon
+
+### ✨ Novidades
+- **Botão 💎 Preço no topo.** Escolha a conta e um pokémon dela, clique em Avaliar e veja por quanto anunciar no Mercado, em Gemas.
+- O preço sai das **vendas dos últimos 30 dias que mais se parecem com o seu**: nível, nota, potência, shiny, Z-Move e AoE. As vendas recentes pesam mais. Leilões, vendas de contas banidas e outras espécies com nome parecido ficam de fora.
+- Ele também olha os **parecidos à venda agora**: se tiver um mais barato que o preço bom, sugere ficar logo abaixo dele, mas nunca abaixo do que é comum pagar.
+- Três opções: **vender rápido**, **preço bom** e **sem pressa**, com o motivo do preço, as vendas mais parecidas e os anúncios parecidos. O 📋 copia o preço.
+- Avisa quando o Mercado não aceita o pokémon (nível ou nota baixos) e quando há poucas vendas pra dar um preço confiável.
+- **Só lê o Mercado**, um pedido por vez e com pausa entre eles: daqui não sai compra, venda nem anúncio. Quem anuncia é você, no jogo.
+- Método do Precificador do Z Deck, de dgomes04 (MIT).
+
 ## v1.12.0 — 🤖 Auto: repor com ouro, chocar ovos e trocar de hunt sozinho
 
 ### ✨ Novidades
