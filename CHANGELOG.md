@@ -3,6 +3,13 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.14.1 — 💸 Aba Preços saiu
+
+### 🔧 Mudanças
+- **A aba 💸 Preços saiu do MultiIdle.** O próprio PokeIdle já avisa quando muda o preço de um pokémon dos seus **★ Favoritos** no Mercado: ▼ verde se caiu, ▲ vermelho se subiu.
+- Também saíram o tipo de alerta "💸 Preço bom no Mercado" e o som dele.
+- O **💎 Preço** (por quanto anunciar um pokémon) continua igual.
+
 ## v1.14.0 — 🤖 Repor itens e chocadeira agora são do próprio jogo
 
 ### 🔧 Mudanças

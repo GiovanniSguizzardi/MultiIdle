@@ -45,8 +45,6 @@ function iniciar() {
   const abertos = [];
   electron.shell.openExternal = async (u) => { abertos.push(u); }; // nada abre no navegador de verdade
   const { app, BrowserWindow, ipcMain, session } = electron;
-  let regrasNoMain = null;
-  ipcMain.on('regras-preco', (_, r) => { regrasNoMain = r; });
 
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const wcs = {};
@@ -113,37 +111,6 @@ function iniciar() {
       ok((await log()).includes('Shiny capturado: Pikachu Nv 5'), 'alerta de shiny não apareceu');
       igual(await js(`document.querySelectorAll('.pane')[0].querySelector('.placar').textContent.trim()`), '🎯 1  ✨ 1  ⚔️ 1  💀 0', 'placar');
       igual(await js(`document.querySelectorAll('.pane')[0].querySelector('.nome').textContent`), 'AshTeste', 'nick');
-    });
-
-    await teste('preço bom: regra criada pela tela avisa uma vez só (ignora histórico do chat)', async () => {
-      await js(`regrasPreco = []; document.getElementById('btnPrecos').click(); 1`);
-      await espera(400);
-      const erro = await js(`(() => { const $ = (id) => document.getElementById(id);
-        $('rTipo').value = 'item'; $('rTipo').onchange(); $('rAlvo').value = 'Fire Stone'; $('rMoeda').value = 'gold';
-        $('rCond').value = 'max'; $('rCond').onchange(); $('rValor').value = '500'; $('rAdd').click(); return $('rErro').textContent; })()`);
-      igual(erro, '', 'erro ao criar regra');
-      const anuncio = { t: 'chat', anuncioChat: { id: 9001, tipo: 'item', itemId: 81, nome: 'Fire Stone', qtd: 2, preco: 450, moeda: 'gold' } };
-      frame(1, anuncio); frame(2, anuncio);
-      frame(1, { t: 'chat', anuncioChat: { id: 9002, tipo: 'item', itemId: 81, preco: 900, moeda: 'gold', qtd: 1 } });
-      frame(1, { t: 'chat.historico', msgs: [{ anuncioChat: { id: 9003, tipo: 'item', itemId: 81, preco: 1, moeda: 'gold', qtd: 1 } }] });
-      await espera(400);
-      const avisos = (await log()).split(' // ').filter((l) => l.includes('Preço bom'));
-      igual(avisos.length, 1, 'quantidade de avisos de preço');
-      ok(avisos[0].includes('Fire Stone por 450 coins'), 'texto do aviso: ' + avisos[0]);
-    });
-
-    await teste('editar regra de preço troca no mesmo lugar e não deixa duplicar', async () => {
-      await js(`(() => { const $ = (id) => document.getElementById(id);
-        $('rTipo').value = 'item'; $('rTipo').onchange(); $('rAlvo').value = 'Pena'; $('rCond').value = 'max'; $('rCond').onchange();
-        $('rValor').value = '30'; $('rAdd').click(); })()`);
-      await js(`document.querySelectorAll('#regras button[title="Editar regra"]')[1].click()`);
-      igual(await js(`document.getElementById('rTitulo').textContent`), 'Editando regra', 'título em edição');
-      const dup = await js(`(() => { const $ = (id) => document.getElementById(id); $('rAlvo').value = 'Fire Stone'; $('rValor').value = '500'; $('rAdd').click(); return $('rErro').textContent; })()`);
-      igual(dup, 'Essa regra já existe.', 'duplicada');
-      await js(`(() => { const $ = (id) => document.getElementById(id); $('rAlvo').value = 'Pena'; $('rCond').value = 'pct'; $('rCond').onchange(); $('rValor').value = '60'; $('rAdd').click(); })()`);
-      await espera(200);
-      igual(regrasNoMain, [{ tipo: 'item', alvo: 81, moeda: 'gold', max: 500 }, { tipo: 'item', alvo: 82, moeda: 'gold', pctMedia: 60 }], 'regras que chegaram ao main');
-      await js(`document.getElementById('precos').classList.remove('aberto'); 1`);
     });
 
     await teste('📺 Lives: canal com pontos ativos, ponto vermelho e abrir no navegador', async () => {

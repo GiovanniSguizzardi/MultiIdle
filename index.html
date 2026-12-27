@@ -13,8 +13,6 @@
   #logo i { font-style: normal; color: var(--ouro-luz); }
   #ultimo { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 4px 10px; color: var(--sobre-mad-dim); }
   #painel { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; width: 440px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
-  #precos { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 480px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
-  #precos.aberto { display: block; }
   /* 📺 Lives parceiras: o painel e as linhas copiam o visual da tela da Twitch do próprio PokeIdle (estilo.css dele) */
   #lives { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 500px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #lives.aberto { display: block; }
@@ -93,21 +91,6 @@
     padding: 6px 12px; border-radius: 6px; background: #00000024; box-shadow: inset 0 0 0 1px var(--mad-linha); text-align: center; list-style: none; margin-top: 6px; }
   #lives details[open] summary { margin-bottom: 6px; }
   #lives details .tw-canais { margin-top: 6px; }
-  #precos h3 { margin: 0 0 6px; font-size: 13px; }
-  #precos p { margin: 6px 0 10px; }
-  #regras { padding: 4px 10px; margin-bottom: 12px; }
-  #regras div { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--vao2); }
-  #regras div:first-child { border-top: 0; }
-  #regras span { flex: 1; }
-  #regras .vazio { color: var(--vao-dim); }
-  .form-regra { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
-  .form-regra input:not([type="checkbox"]), .form-regra select { height: 28px; background: var(--vao); color: var(--sobre-mad); border: 0; border-radius: 6px; padding: 0 8px;
-    box-shadow: inset 0 0 0 2px var(--mad-linha); font: 12px Tahoma, sans-serif; min-width: 0; }
-  .form-regra .largo { grid-column: 1 / -1; }
-  .form-regra label { display: flex; align-items: center; gap: 8px; }
-  #rErro { color: var(--ouro-luz); font-weight: 700; min-height: 1em; }
-  #regras div.editando { box-shadow: inset 0 0 0 2px var(--ouro); border-radius: 6px; padding-left: 6px; padding-right: 6px; }
-  #regras button { padding: 0 8px; }
   #painel.aberto { display: block; }
   #painel h3 { margin: 0 0 6px; font-size: 13px; }
   #tipos { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; margin-bottom: 12px; }
@@ -262,7 +245,6 @@
   <button id="btnAuto" title="🤖 Automação: trocar de hunt sozinho pela melhor do 🎯 HUNT (começa desligada). Repor itens e chocar ovos ficam com as Automações do próprio jogo.">🤖 Auto</button>
   <button id="btnMigrar" title="Levar as 4 contas e as configurações do MultiIdle pra outro PC, com um código">🔁 Migrar</button>
   <button id="btnLives" title="Lives parceiras do PokeIdle na Twitch (resgate horas de bônus com os pontos do canal)">📺 Lives<i class="tw-ponto oculto" id="livesPonto"></i></button>
-  <button id="btnPrecos" title="Aviso de preço bom no Mercado">💸 Preços</button>
   <div id="lives" class="madeira">
     <h3 class="contorno">📺 Bônus Twitch das suas contas</h3>
     <div id="lvContas" class="lv-contas vao"></div>
@@ -288,7 +270,7 @@
   </div>
   <div id="migrar" class="madeira">
     <h3 class="contorno">🔁 Levar as contas pra outro PC</h3>
-    <p class="sub">O código leva as contas logadas no jogo e as configurações do MultiIdle (alertas, regras de preço, layout, FPS, lives escolhidas). Os logins da Twitch e da Kick não vão junto: entre de novo neles no PC novo.</p>
+    <p class="sub">O código leva as contas logadas no jogo e as configurações do MultiIdle (alertas, layout, FPS, lives escolhidas). Os logins da Twitch e da Kick não vão junto: entre de novo neles no PC novo.</p>
     <h3 class="contorno">1. Neste PC: gerar o código</h3>
     <div class="linha"><input id="mgSenha" type="password" placeholder="crie uma senha pro código (mín. 8)" autocomplete="new-password"><button id="mgGerar">🔐 Gerar código</button></div>
     <textarea id="mgCodigo" class="oculto" readonly></textarea>
@@ -302,26 +284,6 @@
     <div class="linha"><button id="mgImportar" class="oculto">✅ Importar e substituir as contas deste PC</button></div>
     <div id="mgMsg" class="msg"></div>
     <p class="sub">Uma conta só fica num PC por vez: quando o PC novo entrar, o antigo mostra "sessão tomada" e fica pausado. Aí é só fechar o MultiIdle de lá.</p>
-  </div>
-  <div id="precos" class="madeira">
-    <h3 class="contorno">💸 Avisar quando aparecer no Mercado:</h3>
-    <div id="regras" class="vao"></div>
-    <h3 class="contorno" id="rTitulo">Nova regra</h3>
-    <div class="form-regra">
-      <select id="rTipo"><option value="item">Item</option><option value="pokemon">Pokémon</option></select>
-      <select id="rMoeda"><option value="gold">em coins</option><option value="orb">em orbs</option></select>
-      <input id="rAlvo" class="largo" list="listaItens" placeholder="nome do item (ou * para qualquer item)">
-      <datalist id="listaItens"></datalist>
-      <select id="rCond"><option value="max">até o preço (por unidade)</option><option value="pct">abaixo de % da média 7 dias</option></select>
-      <input id="rValor" type="number" min="1" placeholder="preço máximo">
-      <label id="rShinyLinha" class="largo"><input type="checkbox" id="rShiny"> só shiny</label>
-      <button id="rAdd">➕ Adicionar regra</button>
-      <button id="rCancelar" class="oculto">Cancelar</button>
-    </div>
-    <div id="rErro"></div>
-    <p class="sub" id="rInfo"></p>
-    <p>De onde vêm os avisos: os anúncios com <b>alto-falante</b> (chegam ao vivo pelo chat) e o <b>menor preço</b> de cada item quando você abre o Mercado de itens em qualquer conta. O MultiIdle <b>só avisa</b>: a compra é sua, pelo jogo.</p>
-    <label class="som-linha"><input type="checkbox" id="somPreco"> 🔊 Som quando aparecer preço bom <button id="testarPreco" type="button">Testar</button></label>
   </div>
   <div id="painel" class="madeira">
     <h3 class="contorno">Alertar quando:</h3>
@@ -338,7 +300,6 @@
 <script src="ui/contas.js"></script>
 <script src="ui/alertas.js"></script>
 <script src="ui/atualizacao.js"></script>
-<script src="ui/precos.js"></script>
 <script src="ui/lives.js"></script>
 <script src="ui/hunt.js"></script>
 <script src="ui/fps.js"></script>

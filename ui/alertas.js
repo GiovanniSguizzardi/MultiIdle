@@ -25,8 +25,6 @@ const VOLUME = 0.25;
 const SONS = {
   // arpejo "brilhante"
   shiny: [1319, 1568, 2093, 2637, 3136].map((f, n) => [f, n * 0.08, 0.6, 'triangle']),
-  // "ding-ding-ding" subindo: preço bom no Mercado
-  preco: [[1760, 0, 0.18, 'sine'], [2349, 0.12, 0.25, 'sine'], [2793, 0.24, 0.45, 'sine']],
   // caixa registradora: "ka-" "ching" (dois toques curtos e um sino)
   venda: [[1047, 0, 0.08, 'square'], [1568, 0.07, 0.09, 'square'], [2093, 0.17, 0.8, 'triangle'], [2637, 0.17, 0.8, 'triangle'], [3520, 0.2, 0.5, 'sine']],
 };
@@ -50,20 +48,18 @@ function tocar(som, vezes = 1, intervalo = 0.7) {
     }
   }
 }
-for (const [id, chave] of [['somShiny', 'somShiny'], ['somVenda', 'somVenda'], ['somPreco', 'somPreco']]) {
+for (const [id, chave] of [['somShiny', 'somShiny'], ['somVenda', 'somVenda']]) {
   $(id).checked = localStorage.getItem(chave) !== '0';
   $(id).onchange = (e) => localStorage.setItem(chave, e.target.checked ? '1' : '0');
 }
 $('testarSom').onclick = (e) => { e.preventDefault(); tocar('shiny', 2); };
 $('testarVenda').onclick = (e) => { e.preventDefault(); tocar('venda', 2, 1.1); };
-$('testarPreco').onclick = (e) => { e.preventDefault(); tocar('preco', 2, 0.9); };
 
 ipcRenderer.on('alerta', (_, a) => {
   if (!ligados[a.tipo]) return;
   if ($('somShiny').checked && a.tipo === 'shinyCap') tocar('shiny', 2); // capturado: toca duas vezes
   if ($('somShiny').checked && a.tipo === 'shinyVisto') tocar('shiny');
   if ($('somVenda').checked && a.tipo === 'vendido') tocar('venda', 2, 1.1);
-  if ($('somPreco').checked && a.tipo === 'preco') tocar('preco', 2, 0.9);
   const linha = `${nomes[a.conta]} · ${TIPOS[a.tipo]}${a.texto ? ': ' + a.texto : ''}`;
   const hora = new Date(a.em).toLocaleTimeString();
   const div = document.createElement('div');

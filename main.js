@@ -17,7 +17,6 @@ const { empacotar, desempacotar, resumo, CHAVES_JOGO } = require('./migrar');
 const { decidirRetry } = require('./retry');
 const precificador = require('./precificador');
 const automacao = require('./automacao');
-const { avaliar, ofertaDoChat, ofertasDoResumo, textoDaOferta } = require('./precos');
 const { GAME_URL, GAME_HOST, IDS, LS, LIMITES, protocoloMudou } = require('./protocolo');
 
 // AFK com pouca CPU: janela minimizada/na bandeja/coberta PARA de desenhar (o Chromium sabe que está
@@ -63,40 +62,6 @@ const LIMITADOR_FPS = `(() => {
 
 let win;
 const enviar =(canal, dados) => win?.webContents.send(canal, dados);
-// ---- aviso de preço bom no Mercado (regras no precos.js; quem compra é a pessoa, pelo jogo) ----
-// Regras vêm do index.html; médias de 7 dias e nomes dos itens vêm do jogo e ficam salvos em disco.
-let regrasPreco = [];
-const mercado = { medias: {}, nomes: {} };
-const arqMercado = () => path.join(app.getPath('userData'), 'mercado.json');
-try { Object.assign(mercado, JSON.parse(require('fs').readFileSync(arqMercado(), 'utf8'))); } catch {}
-let salvarMercadoTimer = null;
-const salvarMercado = () => {
-  clearTimeout(salvarMercadoTimer);
-  salvarMercadoTimer = setTimeout(() => require('fs').writeFile(arqMercado(), JSON.stringify(mercado), () => {}), 2000);
-};
-const anunciosVistos = new Set(); // o mesmo alto-falante chega nas 4 contas: avisa uma vez
-const resumosAvisados = new Map(); // item:moeda:preço do resumo -> quando avisou (não repete por 30 min)
-function conferirOferta(conta, oferta) {
-  const r = avaliar(oferta, regrasPreco, mercado.medias);
-  if (!r) return;
-  if (oferta.id != null) {
-    if (anunciosVistos.has(oferta.id)) return;
-    anunciosVistos.add(oferta.id);
-    if (anunciosVistos.size > 2000) anunciosVistos.delete(anunciosVistos.values().next().value);
-  } else {
-    const chave = `${oferta.itemId}:${oferta.moeda}:${oferta.preco}`;
-    if (Date.now() - (resumosAvisados.get(chave) ?? 0) < 30 * 60 * 1000) return;
-    resumosAvisados.set(chave, Date.now());
-    if (resumosAvisados.size > 500) for (const [k, em] of resumosAvisados) if (Date.now() - em > 30 * 60 * 1000) resumosAvisados.delete(k);
-  }
-  const onde = oferta.resumo ? 'menor preço no Mercado' : `anúncio #${oferta.id}`;
-  alerta(conta, 'preco', `${textoDaOferta(oferta, mercado.nomes)} · ${r.motivo} · ${onde}`);
-}
-ipcMain.on('regras-preco', (_, r) => { regrasPreco = Array.isArray(r) ? r : []; });
-ipcMain.handle('mercado-info', () => ({
-  itens: Object.entries(mercado.nomes).map(([id, nome]) => ({ id: Number(id), nome })).sort((a, b) => a.nome.localeCompare(b.nome)),
-  medias: Object.keys(mercado.medias).length,
-}));
 
 // ---- lives parceiras da Twitch (o bloco 'twitch' que o jogo manda no estado de cada conta) ----
 // O MultiIdle só MOSTRA e abre a live no navegador da pessoa: quem assiste e resgata o bônus com os pontos do canal é ela.
@@ -672,29 +637,20 @@ app.on('web-contents-created', (_, wc) => {
     carga.quadros++;
     const ehWelcome = d.includes('"t":"welcome"');
     if (ehWelcome) { info.logado = true; info.bloqueio = null; info.avisouProtocolo = false; carga.tentativas = 0; carga.falhou = false; } // entrou: zera o retry
-    // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome e mercado (e erro, com troca de hunt esperando)
+    // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome, respostas ao 💎 Preço (e erro, com troca de hunt esperando)
     const ehErro = info.esperaHunt && d.includes('"t":"erro"');
-    // alto-falante do Mercado (chat ao vivo) e vitrine de itens (resumo + médias) alimentam o aviso de preço
-    const ehMercado = d.includes('"anuncioChat"') || (d.includes('"t":"market"') && (d.includes('"aba":"itens"') || info.perguntas?.size > 0));
+    // respostas do Mercado só quando o 💎 Preço perguntou algo
+    const ehMercado = info.perguntas?.size > 0 && d.includes('"t":"market"');
     if (!ehWelcome && !ehErro && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
     let m;
     try { m = JSON.parse(d); } catch { return; }
     // o motivo traduzido o jogo já mostra como aviso na tela da conta
     for (const e of info.perguntas ?? []) if (e.casa(m)) { info.perguntas.delete(e); clearTimeout(e.timer); e.resolve(m); } // 💎 Preço
     if (m.t === 'erro') return fimTrocaHunt(info, { ok: false, erro: 'o jogo recusou a troca: veja o aviso na tela da conta' });
-    // só o chat AO VIVO ('chat'); o 'chat.historico' do login traz anúncios velhos
-    if (m.t === 'chat') { const o = ofertaDoChat(m.anuncioChat); if (o) conferirOferta(conta, o); return; }
-    if (m.t === 'market' && m.aba === 'itens') {
-      if (m.medias) { Object.assign(mercado.medias, m.medias); salvarMercado(); }
-      for (const o of ofertasDoResumo(m.resumo, mercado.nomes)) conferirOferta(conta, o);
-      return;
-    }
     if (m.t === 'welcome' || m.t === 'estado') {
       info.ultimoReconhecido = Date.now();
       if (m.t === 'welcome') {
         info.mesclar = criarMesclador(); // conexão nova = quadro novo
-        const catalogo = m.mercado?.catalogo ?? [];
-        if (catalogo.length) { mercado.nomes = Object.fromEntries(catalogo.map((i) => [i.id, i.nome])); salvarMercado(); }
         // o que o 🎯 HUNT precisa do welcome: as hunts (espécies e pontos de spawn) e as constantes do servidor
         info.huntCtx = {
           hunts: m.hunts ?? [],

@@ -11,7 +11,6 @@ const TIPOS = {
   atualizou: '🔄 Jogo atualizado (recarregado)',
   poucasBolas: '🔴 Pokébolas acabando',
   vendido: '💰 Item vendido no Market',
-  preco: '💸 Preço bom no Mercado',
   pausada: '⏸️ Conta pausada',
   centro: '🏥 Parada no Centro Pokémon',
   protocolo: '🧩 O jogo mudou',
