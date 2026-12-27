@@ -59,9 +59,14 @@ function iniciar() {
   setInterval(() => { for (const k of vivas) frame(k, { t: 'estado', estado: {} }); }, 1000);
 
   const resultados = [];
+  // um teste preso (ex.: executeJavaScript numa página que recarregou no meio) falha em 90 s em vez de travar tudo
+  const LIMITE_TESTE = 90000;
   async function teste(nome, fn) {
-    try { await fn(); resultados.push([true, nome]); console.log(`  ✅ ${nome}`); }
+    let relogio;
+    const preso = new Promise((_, nao) => { relogio = setTimeout(() => nao(new Error(`passou de ${LIMITE_TESTE / 1000} s`)), LIMITE_TESTE); });
+    try { await Promise.race([fn(), preso]); resultados.push([true, nome]); console.log(`  ✅ ${nome}`); }
     catch (e) { resultados.push([false, nome]); console.log(`  ❌ ${nome}\n       ${e.message}`); }
+    finally { clearTimeout(relogio); }
   }
   const igual = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg}: esperado ${JSON.stringify(b)}, veio ${JSON.stringify(a)}`); };
   const ok = (v, msg) => { if (!v) throw new Error(msg); };
@@ -326,7 +331,8 @@ function iniciar() {
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {
       await aVista();
-      const fps = await wcs[3].executeJavaScript(`new Promise((ok) => { window.__miFps.alvo = 10; let n = 0, fim = false;
+      // conta 2: segue recebendo mensagens (a 3 ficou calada no teste do HUNT e o vigia pode recarregá-la no meio da medida)
+      const fps = await wcs[2].executeJavaScript(`new Promise((ok) => { window.__miFps.alvo = 10; let n = 0, fim = false;
         const l = () => { if (fim) return; n++; requestAnimationFrame(l); }; requestAnimationFrame(l);
         setTimeout(() => { fim = true; ok(n / 2); }, 2000); })`);
       win.setAlwaysOnTop(false);
