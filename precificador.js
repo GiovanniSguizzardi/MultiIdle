@@ -1,4 +1,4 @@
-// 💎 Preço: por quanto anunciar um pokémon em Gemas, pelas vendas dos últimos 30 dias que mais se parecem com ele e pelos
+// 💎 Preço: por quanto anunciar um pokémon em Gemas ou em Coins, pelas vendas dos últimos 30 dias que mais se parecem com ele e pelos
 // anúncios parecidos de agora. Só faz conta: quem lê o Mercado é o main.js, e quem anuncia é sempre você, no jogo.
 //
 // Adaptado do Precificador do Z Deck (github.com/dgomes04/z-deck, src/ferramentas/precos/conta.js).
@@ -89,11 +89,11 @@ const linhaCurta = (f, nota) => ({
   nv: Number(f.level) || 0, pot: Number(f.potencia) || undefined, nota: num(nota) ? nota : undefined, sh: !!f.shiny,
   ...('tmElemental' in f ? { z: !!f.tmElemental } : {}), ...('tmAoe' in f ? { aoe: !!f.tmAoe } : {}),
 });
-// linha do histórico de vendas do Mercado que serve de preço: pokémon da espécie, em Gemas, sem leilão nem conta banida
+// linha do histórico de vendas do Mercado que serve de preço: pokémon da espécie, na moeda pedida, sem leilão nem conta banida
 // ("Mew" na busca também acha Mewtwo: confere a espécie)
-const vendaServe = (x, especieId, shiny) => {
+const vendaServe = (x, especieId, shiny, moeda = 'orb') => {
   const f = x?.ficha;
-  return !!f && x.leilao !== true && f.leilao !== true && x.contaBanida !== true && (!x.moeda || x.moeda === 'orb')
+  return !!f && x.leilao !== true && f.leilao !== true && x.contaBanida !== true && (!x.moeda || x.moeda === moeda)
     && Number(f.speciesId) === especieId && !!f.shiny === !!shiny && Number(x.bruto) > 0;
 };
 
@@ -125,5 +125,7 @@ if (require.main === module) {
   assert.ok(vendaServe({ ficha: { speciesId: 151, shiny: false }, bruto: 10, moeda: 'orb' }, 151, false));
   assert.ok(!vendaServe({ ficha: { speciesId: 150 }, bruto: 10 }, 151, false), 'Mewtwo não é Mew');
   assert.ok(!vendaServe({ ficha: { speciesId: 151 }, bruto: 10, leilao: true }, 151, false), 'leilão não é preço');
+  assert.ok(!vendaServe({ ficha: { speciesId: 151 }, bruto: 10, moeda: 'gold' }, 151, false), 'venda em Coins não é preço em Gemas');
+  assert.ok(vendaServe({ ficha: { speciesId: 151 }, bruto: 10, moeda: 'gold' }, 151, false, 'gold'));
   console.log('precificador.js: ok');
 }

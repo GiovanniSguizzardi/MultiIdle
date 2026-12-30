@@ -258,7 +258,7 @@ function iniciar() {
       vivas.delete(4);
     });
 
-    await teste('💎 Preço: lê as vendas e os anúncios parecidos (só leitura) e sugere o preço em Gemas', async () => {
+    await teste('💎 Preço: lê as vendas e os anúncios parecidos (só leitura) e sugere o preço em Gemas ou em Coins', async () => {
       const pikachu = { id: 7, nome: 'Pikachu', speciesId: 25, level: 100, potencia: 3, shiny: false, ivs: { hp: 20, atk: 20, def: 20, spAtk: 20, spDef: 20, speed: 20 } };
       welcome(4, { level: 10, pokemons: [pikachu, { id: 8, nome: 'Abra', speciesId: 63, level: 60, potencia: 1 }] });
       vivas.add(4);
@@ -272,8 +272,8 @@ function iniciar() {
       const responder = setInterval(async () => {
         const msgs = (await wcs[4].executeJavaScript('window.__enviado').catch(() => [])).map((m) => JSON.parse(m));
         for (const m of msgs.slice(lidos)) {
-          if (m.t === 'market.historicoGlobal') frame(4, { t: 'market', aba: 'historicoGlobal', seq: m.seq, pagina: m.pagina, temMais: false, linhas });
-          if (m.t === 'market.listar') frame(4, { t: 'market', aba: 'vitrine', linhas: [{ tipo: 'pokemon', moeda: 'orb', preco: 1150, vendedor: 'Brock', ficha: { id: 99, speciesId: 25, level: 100, potencia: 3 } }] });
+          if (m.t === 'market.historicoGlobal') frame(4, { t: 'market', aba: 'historicoGlobal', seq: m.seq, pagina: m.pagina, temMais: false, linhas: linhas.map((x) => ({ ...x, moeda: m.moeda })) });
+          if (m.t === 'market.listar') frame(4, { t: 'market', aba: 'vitrine', linhas: [{ tipo: 'pokemon', moeda: m.moeda, preco: 1150, vendedor: 'Brock', ficha: { id: 99, speciesId: 25, level: 100, potencia: 3 } }] });
         }
         lidos = msgs.length;
       }, 100);
@@ -281,9 +281,9 @@ function iniciar() {
         await js(`document.getElementById('btnPreco').click(); document.getElementById('pcConta').value = '4'; document.getElementById('pcConta').onchange(); 1`);
         await espera(300);
         igual(await js(`[...document.querySelectorAll('#pcLista option')].map((o) => o.value)`), ['Abra · Nv 60 · P1 · #8', 'Pikachu · Nv 100 · P3 · #7'], 'pokémon da conta');
-        await js(`document.getElementById('pcBusca').value = 'Pikachu · Nv 100 · P3 · #7'; document.getElementById('pcAvaliar').click(); 1`);
+        await js(`document.querySelector('#pcMoedas [data-moeda=orb]').click(); document.getElementById('pcBusca').value = 'Pikachu · Nv 100 · P3 · #7'; document.getElementById('pcAvaliar').click(); 1`);
         let res = '';
-        for (let i = 0; i < 80 && !/Gemas/.test(res); i++) { await espera(100); res = await js(`document.getElementById('pcRes').innerText`); }
+        for (let i = 0; i < 80 && !/Parecidos à venda/.test(res); i++) { await espera(100); res = await js(`document.getElementById('pcRes').innerText`); }
         ok(/6 vendas parecidas/.test(res), 'vendas que contam: ' + res);
         ok(/Brock/.test(res) && /mais barato à venda agora está por 1\.150/.test(res), 'anúncio parecido: ' + res);
         const preco = Number(await js(`document.getElementById('pcCopiar').dataset.v`));
@@ -291,6 +291,15 @@ function iniciar() {
         const msgs = (await wcs[4].executeJavaScript('window.__enviado')).map((m) => JSON.parse(m));
         igual(msgs.map((m) => m.t), ['market.historicoGlobal', 'market.listar'], 'só leitura do Mercado');
         ok(msgs[0].busca === 'Pikachu' && msgs[0].moeda === 'orb' && msgs[0].seq > 1e8 && msgs[1].especieId === 25, 'pedidos: ' + JSON.stringify(msgs));
+        ok(/em Gemas/.test(res) && !/Coins/.test(res), 'moeda na tela: ' + res);
+        // troca pra Coins: avalia de novo sozinho, pedindo as vendas e os anúncios em Coins
+        await js(`document.querySelector('#pcMoedas [data-moeda=gold]').click(); 1`);
+        res = '';
+        for (let i = 0; i < 80 && !/Parecidos à venda/.test(res); i++) { await espera(100); res = await js(`document.getElementById('pcRes').innerText`); }
+        ok(/6 vendas parecidas nos últimos 30 dias, em Coins/.test(res) && !/Gemas/.test(res), 'em Coins: ' + res);
+        const emCoins = (await wcs[4].executeJavaScript('window.__enviado')).map((m) => JSON.parse(m)).slice(2);
+        igual(emCoins.map((m) => [m.t, m.moeda]), [['market.historicoGlobal', 'gold'], ['market.listar', 'gold']], 'pedidos em Coins');
+        await js(`document.querySelector('#pcMoedas [data-moeda=orb]').click(); 1`);
       } finally { clearInterval(responder); }
       await js(`document.getElementById('preco').classList.remove('aberto'); 1`);
       vivas.delete(4);

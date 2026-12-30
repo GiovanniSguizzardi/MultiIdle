@@ -20,15 +20,26 @@
   #migrar.aberto { display: block; }
   #preco { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 500px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #preco.aberto { display: block; }
-  #preco h3 { margin: 0 0 8px; font-size: 13px; }
-  #preco .linha { display: flex; gap: 6px; }
+  #preco h3 { margin: 0 0 10px; font-size: 13px; }
+  #preco .linha { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
   #preco input, #preco select { background: var(--vao); color: var(--sobre-mad); border: 0; border-radius: 6px; padding: 6px 8px; box-shadow: inset 0 0 0 2px var(--mad-linha); font: 12px Tahoma, sans-serif; }
   #pcBusca { flex: 1; min-width: 0; }
-  #pcRes { margin-top: 10px; } #pcRes:empty { display: none; }
-  #pcRes .pc-preco { font-size: 26px; font-weight: 700; color: #ffe08a; } #pcRes .pc-preco small { font-size: 13px; }
-  #pcRes .pc-opcoes { display: flex; gap: 6px; margin: 8px 0; } #pcRes .pc-opcoes button { flex: 1; display: grid; gap: 2px; }
+  #preco .pc-moedas { display: flex; gap: 6px; flex: 1; } #preco .pc-moedas button { flex: 1; } #preco .pc-moedas button[aria-pressed=true] { outline: 2px solid #ffe08a; }
+  #pcRes { margin-top: 14px; display: grid; gap: 14px; line-height: 1.45; } #pcRes:empty { display: none; }
+  #pcRes p { margin: 0; } #pcRes h3 { margin: 0 0 6px; }
+  #pcRes .pc-bloco { padding: 10px 12px; border-radius: 8px; }
+  #pcRes .pc-nome { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  #pcRes .pc-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  #pcRes .pc-chips span { padding: 1px 8px; border-radius: 10px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px var(--mad-linha); font-size: 11.5px; }
+  #pcRes .pc-destaque { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #pcRes .pc-rot { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--vao-dim); }
+  #pcRes .pc-preco { font-size: 28px; font-weight: 700; color: #ffe08a; line-height: 1.15; } #pcRes .pc-preco small { font-size: 13px; }
+  #pcRes .pc-opcoes { display: flex; gap: 8px; } #pcRes .pc-opcoes button { flex: 1; display: grid; gap: 3px; padding: 8px 6px; height: auto; line-height: 1.25; }
   #pcRes .pc-opcoes button[aria-pressed=true] { outline: 2px solid #ffe08a; }
-  #pcRes .pc-l { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; font-size: 12px; }
+  #pcRes .pc-opcoes .mu { color: inherit; opacity: .85; font-weight: 400; font-size: 11px; }
+  #pcRes .pc-lista { display: grid; gap: 6px; }
+  #pcRes .pc-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
+  #pcRes .pc-l > span:last-child { white-space: nowrap; text-align: right; }
   #pcRes .mu { color: var(--vao-dim); } #pcRes .erro { color: #ffb3b3; font-weight: 700; }
   #auto { display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 480px; max-height: 80vh; overflow: auto; padding: 14px 16px 18px; box-sizing: border-box; }
   #auto.aberto { display: block; }
@@ -256,9 +267,10 @@
   </div>
   <div id="preco" class="madeira">
     <h3 class="contorno">💎 Por quanto anunciar no Mercado</h3>
-    <div class="linha"><select id="pcConta"></select><input id="pcBusca" list="pcLista" placeholder="escolha o pokémon da conta" autocomplete="off"><datalist id="pcLista"></datalist><button id="pcAvaliar">🔎 Avaliar</button></div>
+    <div class="linha"><select id="pcConta"></select><input id="pcBusca" list="pcLista" placeholder="escolha o pokémon da conta" autocomplete="off"><datalist id="pcLista"></datalist></div>
+    <div class="linha"><div id="pcMoedas" class="pc-moedas" title="Em que moeda você vai anunciar"><button data-moeda="orb">💎 Gemas</button><button data-moeda="gold">💰 Coins</button></div><button id="pcAvaliar">🔎 Avaliar</button></div>
     <div id="pcRes"></div>
-    <p class="sub">Compara com as vendas em Gemas dos últimos 30 dias que mais se parecem com o seu (nível, nota, potência, shiny, Z-Move e AoE), dando mais peso às recentes, e com os parecidos à venda agora. Ele só lê o Mercado: quem anuncia é você, no jogo. Método do Precificador do Z Deck (github.com/dgomes04/z-deck), de dgomes04 (MIT).</p>
+    <p class="sub">Compara com as vendas na moeda escolhida (Gemas ou Coins) dos últimos 30 dias que mais se parecem com o seu (nível, nota, potência, shiny, Z-Move e AoE), dando mais peso às recentes, e com os parecidos à venda agora. Ele só lê o Mercado: quem anuncia é você, no jogo. Método do Precificador do Z Deck (github.com/dgomes04/z-deck), de dgomes04 (MIT).</p>
   </div>
   <div id="auto" class="madeira">
     <h3 class="contorno">🤖 Automação do MultiIdle</h3>

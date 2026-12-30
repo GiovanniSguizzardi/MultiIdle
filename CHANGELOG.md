@@ -3,6 +3,14 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.15.0 — 💎 Preço em Gemas ou em Coins
+
+### ✨ Novidades
+- **💎 Preço agora avalia em Gemas ou em Coins.** Escolha a moeda nos botões **💎 Gemas** e **💰 Coins**, logo acima do Avaliar. O preço sai só das vendas e dos anúncios naquela moeda. Trocar de moeda com um pokémon já escolhido avalia de novo sozinho, e o MultiIdle lembra a última moeda usada.
+
+### 🔧 Mudanças
+- **O resultado do 💎 Preço ficou mais fácil de ler.** Cada parte tem seu bloco, com espaço entre eles: o pokémon com nível, nota e potência em etiquetas; o preço sugerido em destaque, com o botão de copiar ao lado; as três opções; o **Por que esse preço**; e as vendas e os anúncios parecidos, um por linha.
+
 ## v1.14.1 — 💸 Aba Preços saiu
 
 ### 🔧 Mudanças

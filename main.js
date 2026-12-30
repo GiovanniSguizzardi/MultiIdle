@@ -283,7 +283,7 @@ const LEITURAS_VENDAS = [['recentes', 9], ['nivel', 3], ['nota', 3]]; // espéci
 const LINHAS_POR_LEITURA = 260;
 const PAUSA_MERCADO = 450;
 let seqMercado = 9e8;
-const vendasGuardadas = new Map(); // "espécie|shiny" -> { em, linhas, corte } por 10 min
+const vendasGuardadas = new Map(); // "espécie|shiny|moeda" -> { em, linhas, corte } por 10 min
 let filaMercado = Promise.resolve();
 const naFilaMercado = (f) => { const p = filaMercado.catch(() => {}).then(f); filaMercado = p; return p; };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -303,8 +303,8 @@ async function notasNoJogo(wc, fichas) {
   const r = await noMotor(wc, `notas(${JSON.stringify(fichas.map(fichaCurta))})`);
   return r.ok ? r.r : fichas.map(() => [null, null]);
 }
-async function lerVendas(conta, especieId, nome, shiny) {
-  const chave = `${especieId}|${shiny ? 1 : 0}`;
+async function lerVendas(conta, especieId, nome, shiny, moeda) {
+  const chave = `${especieId}|${shiny ? 1 : 0}|${moeda}`;
   const g = vendasGuardadas.get(chave);
   if (g && Date.now() - g.em < 10 * 60 * 1000) return g;
   const vistas = new Set();
@@ -317,7 +317,7 @@ async function lerVendas(conta, especieId, nome, shiny) {
     for (let pagina = 0; pagina < maxPaginas && achadas.length - antes < LINHAS_POR_LEITURA && !fim; pagina++) {
       if (pedidos++) await dormir(PAUSA_MERCADO);
       const seq = ++seqMercado;
-      const r = await perguntarAoJogo(conta, { t: 'market.historicoGlobal', pagina, seq, tipo: 'pokemon', moeda: 'orb', busca: nome, ordem, ...(shiny ? { soShiny: 1 } : {}) },
+      const r = await perguntarAoJogo(conta, { t: 'market.historicoGlobal', pagina, seq, tipo: 'pokemon', moeda, busca: nome, ordem, ...(shiny ? { soShiny: 1 } : {}) },
         (m) => m.t === 'market' && m.aba === 'historicoGlobal' && m.seq === seq);
       if (r.erro) { if (pedidos === 1) return { erro: r.erro }; corte = true; break leitura; } // o que já veio serve
       const linhas = Array.isArray(r.linhas) ? r.linhas : [];
@@ -327,7 +327,7 @@ async function lerVendas(conta, especieId, nome, shiny) {
         if (vistas.has(k)) continue;
         vistas.add(k);
         novas++;
-        if (precificador.vendaServe(x, especieId, shiny)) achadas.push([x.ficha, Number(x.bruto), Number(new Date(x.em)) || Date.now()]);
+        if (precificador.vendaServe(x, especieId, shiny, moeda)) achadas.push([x.ficha, Number(x.bruto), Number(new Date(x.em)) || Date.now()]);
       }
       fim = !linhas.length || r.temMais === false || (ordem === 'recentes' && !novas);
     }
@@ -339,37 +339,38 @@ async function lerVendas(conta, especieId, nome, shiny) {
   vendasGuardadas.set(chave, v);
   return v;
 }
-async function lerAnuncios(conta, pk, nota) {
+async function lerAnuncios(conta, pk, nota, moeda) {
   const nv = Number(pk.level) || 1;
   // só a vizinhança dele: os mais baratos da espécie inteira quase nunca são parecidos
   const faixas = { nivelMin: Math.max(1, Math.floor(nv * 0.7)), nivelMax: Math.ceil(nv * 1.42),
     ...(nota != null ? { notaMin: Math.max(0, nota - 0.8).toFixed(1), notaMax: Math.min(10, nota + 0.9).toFixed(1) } : {}) };
-  const r = await perguntarAoJogo(conta, { t: 'market.listar', tipo: 'pokemon', moeda: 'orb', busca: '', ordem: 'baratos', criterios: [], elementos: [], tiposUnidos: true,
+  const r = await perguntarAoJogo(conta, { t: 'market.listar', tipo: 'pokemon', moeda, busca: '', ordem: 'baratos', criterios: [], elementos: [], tiposUnidos: true,
     categoria: '', soShiny: !!pk.shiny, soP5: false, soMega: false, soLendario: false, soTmElemental: false, soTmAoe: false, semOutland: false, ...faixas, pagina: 0,
     especieId: Number(pk.speciesId) }, (m) => m.t === 'market' && m.aba === 'vitrine');
   if (r.erro) return null;
-  const l = (r.linhas ?? []).filter((a) => a.tipo === 'pokemon' && a.ficha && Number(a.ficha.speciesId) === Number(pk.speciesId) && a.moeda === 'orb' && a.preco > 0 && a.ficha.id !== pk.id).slice(0, 40);
+  const l = (r.linhas ?? []).filter((a) => a.tipo === 'pokemon' && a.ficha && Number(a.ficha.speciesId) === Number(pk.speciesId) && a.moeda === moeda && a.preco > 0 && a.ficha.id !== pk.id).slice(0, 40);
   const notas = await notasNoJogo(wcPorConta[conta], l.map((a) => a.ficha));
   return l.map((a, i) => ({ p: Number(a.preco), vendedor: String(a.vendedor ?? ''), ...precificador.linhaCurta(a.ficha, notas[i]?.[0]) }));
 }
 ipcMain.handle('preco-pokemons', (_, conta) => (infoPorConta[conta]?.logado ? (infoPorConta[conta].eu?.pokemons ?? []) : [])
   .map((p) => ({ id: p.id, nome: p.nome, level: p.level, shiny: !!p.shiny, potencia: p.potencia }))
   .sort((a, b) => String(a.nome).localeCompare(String(b.nome)) || b.level - a.level));
-ipcMain.handle('preco-avaliar', (_, { conta, id }) => naFilaMercado(async () => {
+ipcMain.handle('preco-avaliar', (_, { conta, id, moeda: m }) => naFilaMercado(async () => {
+  const moeda = m === 'gold' ? 'gold' : 'orb'; // Coins ou Gemas
   const pk = (infoPorConta[conta]?.eu?.pokemons ?? []).find((p) => p.id === id);
   const wc = wcPorConta[conta];
   if (!pk || !wc || wc.isDestroyed()) return { erro: 'pokémon não encontrado na conta' };
   const nome = await noMotor(wc, `nomeDaEspecie(${Number(pk.speciesId)})`);
   if (!nome.ok || !nome.r) return { erro: nome.erro ?? 'espécie desconhecida' };
   const [[nota, motivo]] = await notasNoJogo(wc, [pk]);
-  const v = await lerVendas(conta, Number(pk.speciesId), nome.r, !!pk.shiny);
+  const v = await lerVendas(conta, Number(pk.speciesId), nome.r, !!pk.shiny, moeda);
   if (v.erro) return { erro: v.erro };
-  const anuncios = await lerAnuncios(conta, pk, nota);
+  const anuncios = await lerAnuncios(conta, pk, nota, moeda);
   const alvo = precificador.linhaCurta(pk, nota);
   const r = precificador.precificar(alvo, v.linhas, anuncios ?? []);
   const dif = (x) => precificador.diferenca(alvo, x);
   return {
-    especie: nome.r, alvo, motivo, corte: v.corte, lidas: r.todas.length, parecidas: r.usa.length,
+    especie: nome.r, moeda, alvo, motivo, corte: v.corte, lidas: r.todas.length, parecidas: r.usa.length,
     preco: r.preco, de: r.de, ate: r.ate, opcoes: r.opcoes, poucas: r.poucas, barato: r.barato, semAnuncios: !anuncios,
     acima: r.preco == null ? 0 : r.usa.filter((x) => x.p >= r.preco).length,
     vendas: r.todas.filter((x) => Number.isFinite(x.d)).slice(0, 5).map((x) => ({ p: x.p, em: x.em, dif: dif(x) })),
