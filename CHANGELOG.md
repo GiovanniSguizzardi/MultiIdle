@@ -3,6 +3,17 @@
 Cada versão nova entra no topo, no formato `## vX.Y.Z — Título`. O texto da seção vira a descrição
 do Release no GitHub. Sem a seção, a publicação não roda.
 
+## v1.16.0 — 🛒 Preço justo na hora de comprar
+
+### ✨ Novidades
+- **💎 Preço → 🛒 Comprar: confira se um pokémon à venda está no valor real antes de comprar.** Abra o Mercado do jogo numa conta e veja os pokémon à venda (vitrine, favoritos, loja de um vendedor ou um anúncio aberto). Os anúncios que você viu entram na lista do 💎. Escolha um e clique em Avaliar.
+- Ele mostra o preço pedido com um selo: **🟢 Abaixo do comum**, **🟡 Preço justo** ou **🔴 Caro**, e quanto está acima ou abaixo do preço justo. O preço justo sai das vendas parecidas dos últimos 30 dias, na moeda do anúncio.
+- Também avisa se **tem um parecido mais barato à venda agora** e mostra as vendas e os outros anúncios parecidos.
+- Leilões ficam de fora, porque lá o preço é lance. Pra **itens**, o próprio jogo já mostra o "Preço médio vendido nos últimos 7 dias" na página de cada item.
+
+### 🔧 Mudanças
+- O 💎 Preço agora tem dois modos: **🏷️ Vender** (por quanto anunciar um pokémon seu, como antes) e **🛒 Comprar**. O MultiIdle lembra o último modo usado.
+
 ## v1.15.0 — 💎 Preço em Gemas ou em Coins
 
 ### ✨ Novidades

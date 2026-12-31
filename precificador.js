@@ -97,7 +97,14 @@ const vendaServe = (x, especieId, shiny, moeda = 'orb') => {
     && Number(f.speciesId) === especieId && !!f.shiny === !!shiny && Number(x.bruto) > 0;
 };
 
-module.exports = { precificar, distancia, quantil, redondo, abaixoDe, diferenca, linhaCurta, vendaServe };
+// 🛒 Comprar: o preço pedido num anúncio, comparado com o comum das vendas parecidas (o meio 50%: de .. até)
+function veredito(pedido, r) {
+  if (r.preco == null || !(pedido > 0)) return { k: null };
+  const dif = pedido / r.preco - 1; // em relação ao preço justo (o "preço bom")
+  return { k: pedido < r.de ? 'barato' : pedido <= r.ate ? 'justo' : 'caro', dif, maisBarato: r.barato != null && r.barato < pedido };
+}
+
+module.exports = { veredito, precificar, distancia, quantil, redondo, abaixoDe, diferenca, linhaCurta, vendaServe };
 
 if (require.main === module) {
   const assert = require('assert');
@@ -127,5 +134,10 @@ if (require.main === module) {
   assert.ok(!vendaServe({ ficha: { speciesId: 151 }, bruto: 10, leilao: true }, 151, false), 'leilão não é preço');
   assert.ok(!vendaServe({ ficha: { speciesId: 151 }, bruto: 10, moeda: 'gold' }, 151, false), 'venda em Coins não é preço em Gemas');
   assert.ok(vendaServe({ ficha: { speciesId: 151 }, bruto: 10, moeda: 'gold' }, 151, false, 'gold'));
+  assert.equal(veredito(900, r).k, 'barato');
+  assert.equal(veredito(r.preco, r).k, 'justo');
+  assert.equal(veredito(r.ate + 1, r).k, 'caro');
+  assert.equal(veredito(1200, comAnuncio).maisBarato, true, 'tem parecido mais barato à venda');
+  assert.equal(veredito(100, { preco: null }).k, null);
   console.log('precificador.js: ok');
 }

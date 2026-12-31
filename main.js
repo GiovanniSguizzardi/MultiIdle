@@ -355,11 +355,37 @@ async function lerAnuncios(conta, pk, nota, moeda) {
 ipcMain.handle('preco-pokemons', (_, conta) => (infoPorConta[conta]?.logado ? (infoPorConta[conta].eu?.pokemons ?? []) : [])
   .map((p) => ({ id: p.id, nome: p.nome, level: p.level, shiny: !!p.shiny, potencia: p.potencia }))
   .sort((a, b) => String(a.nome).localeCompare(String(b.nome)) || b.level - a.level));
-ipcMain.handle('preco-avaliar', (_, { conta, id, moeda: m }) => naFilaMercado(async () => {
-  const moeda = m === 'gold' ? 'gold' : 'orb'; // Coins ou Gemas
+// anúncios de pokémon que a conta viu no Mercado do jogo (vitrine, favoritos, loja de um vendedor, anúncio aberto).
+// Leilão fica de fora: lá o preço é lance, não preço de compra.
+const ABAS_ANUNCIOS = ['vitrine', 'favoritos', 'vendedor', 'anuncio'];
+const MAX_VISTOS = 80;
+function guardarAnuncios(info, m) {
+  if (!ABAS_ANUNCIOS.includes(m.aba)) return;
+  const novos = (m.aba === 'anuncio' ? [m.anuncio] : m.linhas ?? [])
+    .filter((a) => a?.tipo === 'pokemon' && a.ficha && Number(a.preco) > 0 && (a.moeda === 'orb' || a.moeda === 'gold') && (!a.estado || a.estado === 'aberto'));
+  if (!novos.length) return;
+  const vistos = new Map(novos.map((a) => [String(a.id ?? `pk${a.ficha.id}`), a])); // o último visto vem primeiro
+  for (const [k, a] of info.vistos ?? []) if (vistos.size < MAX_VISTOS && !vistos.has(k)) vistos.set(k, a);
+  info.vistos = vistos;
+}
+ipcMain.handle('preco-vistos', (_, conta) => [...(infoPorConta[conta]?.vistos ?? [])].map(([chave, a]) => ({
+  chave, nome: a.ficha.nome ?? '', level: a.ficha.level, potencia: a.ficha.potencia, shiny: !!a.ficha.shiny, preco: Number(a.preco), moeda: a.moeda, vendedor: String(a.vendedor ?? ''),
+})));
+ipcMain.handle('preco-avaliar', (_, { conta, id, moeda }) => naFilaMercado(() => {
   const pk = (infoPorConta[conta]?.eu?.pokemons ?? []).find((p) => p.id === id);
+  return pk ? avaliarPokemon(conta, pk, moeda === 'gold' ? 'gold' : 'orb') : { erro: 'pokémon não encontrado na conta' };
+}));
+// 🛒 Comprar: o mesmo preço justo, mas pro pokémon de um anúncio, e diz se o preço pedido está dentro do comum
+ipcMain.handle('preco-avaliar-anuncio', (_, { conta, chave }) => naFilaMercado(async () => {
+  const a = infoPorConta[conta]?.vistos?.get(chave);
+  if (!a) return { erro: 'o anúncio não está mais na lista: abra o Mercado de novo nesta conta' };
+  const r = await avaliarPokemon(conta, a.ficha, a.moeda);
+  if (r.erro) return r;
+  return { ...r, motivo: null, compra: { preco: Number(a.preco), vendedor: String(a.vendedor ?? ''), ...precificador.veredito(Number(a.preco), r) } };
+}));
+async function avaliarPokemon(conta, pk, moeda) {
   const wc = wcPorConta[conta];
-  if (!pk || !wc || wc.isDestroyed()) return { erro: 'pokémon não encontrado na conta' };
+  if (!wc || wc.isDestroyed()) return { erro: 'a conta não está aberta' };
   const nome = await noMotor(wc, `nomeDaEspecie(${Number(pk.speciesId)})`);
   if (!nome.ok || !nome.r) return { erro: nome.erro ?? 'espécie desconhecida' };
   const [[nota, motivo]] = await notasNoJogo(wc, [pk]);
@@ -376,7 +402,7 @@ ipcMain.handle('preco-avaliar', (_, { conta, id, moeda: m }) => naFilaMercado(as
     vendas: r.todas.filter((x) => Number.isFinite(x.d)).slice(0, 5).map((x) => ({ p: x.p, em: x.em, dif: dif(x) })),
     anuncios: r.ads.slice(0, 4).map((x) => ({ p: x.p, vendedor: x.vendedor, dif: dif(x) })),
   };
-}));
+}
 
 // Ctrl+1..4 foca a conta (o mesmo que o ⛶). Vem de qualquer lugar da janela, inclusive de dentro de
 // uma conta: por isso é lido aqui, antes da página do jogo receber a tecla.
@@ -641,12 +667,15 @@ app.on('web-contents-created', (_, wc) => {
     // filtro barato antes do JSON.parse: só interessam batalha, estado, welcome, respostas ao 💎 Preço (e erro, com troca de hunt esperando)
     const ehErro = info.esperaHunt && d.includes('"t":"erro"');
     // respostas do Mercado só quando o 💎 Preço perguntou algo
-    const ehMercado = info.perguntas?.size > 0 && d.includes('"t":"market"');
+    // e os anúncios de pokémon que a pessoa vê no Mercado do jogo (pro 💎 Preço → Comprar)
+    const ehMercado = d.includes('"t":"market"') && (info.perguntas?.size > 0 || ABAS_ANUNCIOS.some((a) => d.includes(`"aba":"${a}"`)));
     if (!ehWelcome && !ehErro && !ehMercado && !d.includes('"batalha"') && !d.includes('"t":"estado"')) return;
     let m;
     try { m = JSON.parse(d); } catch { return; }
     // o motivo traduzido o jogo já mostra como aviso na tela da conta
-    for (const e of info.perguntas ?? []) if (e.casa(m)) { info.perguntas.delete(e); clearTimeout(e.timer); e.resolve(m); } // 💎 Preço
+    let respondeu = false;
+    for (const e of info.perguntas ?? []) if (e.casa(m)) { info.perguntas.delete(e); clearTimeout(e.timer); e.resolve(m); respondeu = true; } // 💎 Preço
+    if (m.t === 'market') { if (!respondeu) guardarAnuncios(info, m); return; }
     if (m.t === 'erro') return fimTrocaHunt(info, { ok: false, erro: 'o jogo recusou a troca: veja o aviso na tela da conta' });
     if (m.t === 'welcome' || m.t === 'estado') {
       info.ultimoReconhecido = Date.now();

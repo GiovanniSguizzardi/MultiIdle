@@ -38,6 +38,8 @@
   #pcRes .pc-opcoes button[aria-pressed=true] { outline: 2px solid #ffe08a; }
   #pcRes .pc-opcoes .mu { color: inherit; opacity: .85; font-weight: 400; font-size: 11px; }
   #pcRes .pc-lista { display: grid; gap: 6px; }
+  #pcRes .pc-selo { text-align: right; font-size: 16px; font-weight: 700; } #pcRes .pc-selo small { display: block; font-size: 11.5px; font-weight: 400; color: var(--vao-dim); }
+  #pcRes .pc-v-barato { box-shadow: inset 0 0 0 2px #6fdc8c; } #pcRes .pc-v-justo { box-shadow: inset 0 0 0 2px #ffe08a; } #pcRes .pc-v-caro { box-shadow: inset 0 0 0 2px #ff8a8a; }
   #pcRes .pc-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 6px; font-size: 12px; }
   #pcRes .pc-l > span:last-child { white-space: nowrap; text-align: right; }
   #pcRes .mu { color: var(--vao-dim); } #pcRes .erro { color: #ffb3b3; font-weight: 700; }
@@ -252,7 +254,7 @@
   <button id="btnFps" title="Quadros por segundo da cena de cada conta. Menos = menos CPU/GPU (o farm é no servidor, não muda nada no jogo). Contas escondidas ou com a janela minimizada já caem pra 1 fps sozinhas."></button>
   <button id="ecoTodas" title="Liga/desliga o Modo Economia do jogo em todas as contas (para de desenhar a cena; o farm continua)">🍃 Eco: todas</button>
   <span id="ultimo" class="vao"></span>
-  <button id="btnPreco" title="💎 Preço: por quanto anunciar um pokémon das suas contas no Mercado, pelas vendas parecidas dos últimos 30 dias">💎 Preço</button>
+  <button id="btnPreco" title="💎 Preço justo no Mercado: por quanto anunciar um pokémon seu, ou se um pokémon à venda está no valor real, pelas vendas parecidas dos últimos 30 dias">💎 Preço</button>
   <button id="btnAuto" title="🤖 Automação: trocar de hunt sozinho pela melhor do 🎯 HUNT (começa desligada). Repor itens e chocar ovos ficam com as Automações do próprio jogo.">🤖 Auto</button>
   <button id="btnMigrar" title="Levar as 4 contas e as configurações do MultiIdle pra outro PC, com um código">🔁 Migrar</button>
   <button id="btnLives" title="Lives parceiras do PokeIdle na Twitch (resgate horas de bônus com os pontos do canal)">📺 Lives<i class="tw-ponto oculto" id="livesPonto"></i></button>
@@ -266,11 +268,12 @@
     <p class="sub">Clique numa live pra abrir no seu navegador. Assista na página do canal (com o vídeo rodando) pra ganhar pontos e resgate lá as horas de bônus (XP, Captura, Lure) nas lives com <b>Pontos ativos</b>. O bônus vale pra conta do jogo vinculada à sua Twitch no próprio PokeIdle.</p>
   </div>
   <div id="preco" class="madeira">
-    <h3 class="contorno">💎 Por quanto anunciar no Mercado</h3>
+    <h3 class="contorno">💎 Preço justo no Mercado</h3>
+    <div id="pcModos" class="linha pc-moedas"><button data-modo="vender" title="Por quanto anunciar um pokémon seu">🏷️ Vender: meus pokémon</button><button data-modo="comprar" title="Se o preço de um anúncio que você viu no Mercado do jogo está no valor real">🛒 Comprar: anúncios que vi</button></div>
     <div class="linha"><select id="pcConta"></select><input id="pcBusca" list="pcLista" placeholder="escolha o pokémon da conta" autocomplete="off"><datalist id="pcLista"></datalist></div>
-    <div class="linha"><div id="pcMoedas" class="pc-moedas" title="Em que moeda você vai anunciar"><button data-moeda="orb">💎 Gemas</button><button data-moeda="gold">💰 Coins</button></div><button id="pcAvaliar">🔎 Avaliar</button></div>
+    <div class="linha"><div id="pcMoedas" class="pc-moedas" title="Em que moeda você vai anunciar"><button data-moeda="orb">💎 Gemas</button><button data-moeda="gold">💰 Coins</button></div><button id="pcAvaliar" style="margin-left:auto">🔎 Avaliar</button></div>
     <div id="pcRes"></div>
-    <p class="sub">Compara com as vendas na moeda escolhida (Gemas ou Coins) dos últimos 30 dias que mais se parecem com o seu (nível, nota, potência, shiny, Z-Move e AoE), dando mais peso às recentes, e com os parecidos à venda agora. Ele só lê o Mercado: quem anuncia é você, no jogo. Método do Precificador do Z Deck (github.com/dgomes04/z-deck), de dgomes04 (MIT).</p>
+    <p class="sub">Compara com as vendas na moeda escolhida (Gemas ou Coins) dos últimos 30 dias que mais se parecem com o seu (nível, nota, potência, shiny, Z-Move e AoE), dando mais peso às recentes, e com os parecidos à venda agora. No 🛒 Comprar, abra o Mercado do jogo na conta e veja os pokémon à venda: os anúncios que aparecerem lá entram na lista, e ele diz se o preço pedido está abaixo do comum, no preço justo ou caro. Ele só lê o Mercado: quem anuncia e quem compra é você, no jogo. Método do Precificador do Z Deck (github.com/dgomes04/z-deck), de dgomes04 (MIT).</p>
   </div>
   <div id="auto" class="madeira">
     <h3 class="contorno">🤖 Automação do MultiIdle</h3>

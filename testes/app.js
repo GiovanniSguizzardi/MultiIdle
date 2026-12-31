@@ -258,7 +258,7 @@ function iniciar() {
       vivas.delete(4);
     });
 
-    await teste('💎 Preço: lê as vendas e os anúncios parecidos (só leitura) e sugere o preço em Gemas ou em Coins', async () => {
+    await teste('💎 Preço: lê as vendas e os anúncios parecidos (só leitura) e sugere o preço em Gemas ou em Coins; no 🛒 Comprar diz se o anúncio visto está caro', async () => {
       const pikachu = { id: 7, nome: 'Pikachu', speciesId: 25, level: 100, potencia: 3, shiny: false, ivs: { hp: 20, atk: 20, def: 20, spAtk: 20, spDef: 20, speed: 20 } };
       welcome(4, { level: 10, pokemons: [pikachu, { id: 8, nome: 'Abra', speciesId: 63, level: 60, potencia: 1 }] });
       vivas.add(4);
@@ -278,7 +278,7 @@ function iniciar() {
         lidos = msgs.length;
       }, 100);
       try {
-        await js(`document.getElementById('btnPreco').click(); document.getElementById('pcConta').value = '4'; document.getElementById('pcConta').onchange(); 1`);
+        await js(`localStorage.removeItem('pcModo'); document.getElementById('btnPreco').click(); document.querySelector('#pcModos [data-modo=vender]').click(); document.getElementById('pcConta').value = '4'; document.getElementById('pcConta').onchange(); 1`);
         await espera(300);
         igual(await js(`[...document.querySelectorAll('#pcLista option')].map((o) => o.value)`), ['Abra · Nv 60 · P1 · #8', 'Pikachu · Nv 100 · P3 · #7'], 'pokémon da conta');
         await js(`document.querySelector('#pcMoedas [data-moeda=orb]').click(); document.getElementById('pcBusca').value = 'Pikachu · Nv 100 · P3 · #7'; document.getElementById('pcAvaliar').click(); 1`);
@@ -300,9 +300,24 @@ function iniciar() {
         const emCoins = (await wcs[4].executeJavaScript('window.__enviado')).map((m) => JSON.parse(m)).slice(2);
         igual(emCoins.map((m) => [m.t, m.moeda]), [['market.historicoGlobal', 'gold'], ['market.listar', 'gold']], 'pedidos em Coins');
         await js(`document.querySelector('#pcMoedas [data-moeda=orb]').click(); 1`);
-      } finally { clearInterval(responder); }
+        // 🛒 Comprar: a pessoa abre a vitrine no jogo e vê um Pikachu igual por 2.000 Gemas (o leilão não entra)
+        await espera(300);
+        frame(4, { t: 'market', aba: 'vitrine', linhas: [{ id: 555, tipo: 'pokemon', moeda: 'orb', preco: 2000, vendedor: 'Misty', estado: 'aberto', ficha: { id: 77, nome: 'Pikachu', speciesId: 25, level: 100, potencia: 3 } }] });
+        frame(4, { t: 'market', aba: 'leilao', linhas: [{ id: 556, tipo: 'pokemon', moeda: 'orb', preco: 10, ficha: { id: 78, nome: 'Pikachu', speciesId: 25, level: 100 } }] });
+        await espera(300);
+        await js(`document.querySelector('#pcModos [data-modo=comprar]').click(); 1`);
+        await espera(300);
+        igual(await js(`[...document.querySelectorAll('#pcLista option')].map((o) => o.value)`), ['Pikachu · Nv 100 · P3 · 2.000 Gemas · de Misty'], 'anúncios vistos');
+        ok(await js(`document.getElementById('pcMoedas').classList.contains('oculto')`), 'no Comprar a moeda é a do anúncio');
+        await js(`document.getElementById('pcBusca').value = 'Pikachu · Nv 100 · P3 · 2.000 Gemas · de Misty'; document.getElementById('pcAvaliar').click(); 1`);
+        res = '';
+        for (let i = 0; i < 80 && !/à venda agora/.test(res); i++) { await espera(100); res = await js(`document.getElementById('pcRes').innerText`); }
+        ok(/Pedindo · Misty/i.test(res) && /2\.000/.test(res) && /🔴 Caro/.test(res) && /acima do preço justo/.test(res), 'veredito: ' + res);
+        ok(/Tem um parecido mais barato à venda agora: 1\.150/.test(res), 'parecido mais barato: ' + res);
+        ok(!/Copiar preço/.test(res), 'no Comprar não tem preço pra copiar');
+        await js(`document.querySelector('#pcModos [data-modo=vender]').click(); 1`);
+      } finally { clearInterval(responder); vivas.delete(4); }
       await js(`document.getElementById('preco').classList.remove('aberto'); 1`);
-      vivas.delete(4);
     });
 
     await teste('limitador de FPS segura a cena da conta no alvo', async () => {
